@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spud Buddy — Build-a-Spud</title>
+<style>
+  :root { --ink:#3a2a5a; --paper:#fff8ec; --accent:#ff7a1a; --line:#ecdcc4; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; color:var(--ink); background:#fde7c7; }
+  #app { display:grid; grid-template-columns: 1fr 340px; height:100%; }
+  #stage { position:relative; min-height:0; }
+  canvas { display:block; width:100%; height:100%; }
+  #title { position:absolute; left:20px; top:16px; pointer-events:none; }
+  #title h1 { margin:0; font-size:28px; letter-spacing:.5px; }
+  #title p { margin:2px 0 0; opacity:.7; font-size:14px; }
+  #loading { position:absolute; inset:0; display:grid; place-items:center; font-size:18px; }
+  aside { background:var(--paper); border-left:2px solid var(--line); overflow:auto; padding:16px 16px 28px; }
+  .row { margin-bottom:14px; }
+  .row h3 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:1.2px; opacity:.65; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; font-size:13px; color:var(--ink); background:#fff; border:2px solid var(--line); border-radius:999px; padding:5px 11px; cursor:pointer; transition:transform .08s, background .15s; }
+  button:hover { transform:translateY(-1px); border-color:#d9c3a3; }
+  button.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+  button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; padding-bottom:14px; margin-bottom:14px; border-bottom:2px dashed var(--line); }
+  .presets button { background:#fff3d6; }
+  #shuffle { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  @media (max-width: 760px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: 58vh 1fr; }
+    aside { border-left:0; border-top:2px solid var(--line); }
+    #title h1 { font-size:22px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./three.module.js", "three/addons/": "./addons/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="title"><h1>Spud Buddy</h1><p>Plug in a look. Drag to spin, scroll to zoom.</p></div>
+    <div id="loading">Unpacking the parts box…</div>
+  </div>
+  <aside>
+    <div class="presets" id="presets"></div>
+    <div id="slots"></div>
+  </aside>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const SLOTS = [
+  ['body', 'Potato', false], ['eyes', 'Eyes', true], ['nose', 'Nose', true], ['mouth', 'Mouth', true],
+  ['ears', 'Ears', true], ['arms', 'Arms', true], ['feet', 'Feet', true], ['hat', 'Hat', true],
+  ['eyewear', 'Eyewear', true], ['neck', 'Neckwear', true], ['badge', 'Pin', true],
+  ['back', 'Back', true], ['held', 'In hand', true],
+];
+const PRESETS = {
+  Classic: { body:'russet', eyes:'goggle', nose:'carrot', mouth:'grin', ears:'elf', arms:'wave', feet:'sneakers', hat:'beanie', neck:'bowtie', badge:'daisy', held:'balloon' },
+  Wizard: { body:'sweet', eyes:'sleepy', nose:'berry', mouth:'mustache', ears:'elf', arms:'wave', feet:'boots', hat:'wizard', eyewear:'round', neck:'scarf', back:'cape', held:'wand' },
+  'Rock star': { body:'russet', eyes:'goggle', nose:'carrot', mouth:'whoa', ears:'headphones', arms:'relaxed', feet:'sneakers', hat:'propeller', eyewear:'stars', back:'backpack', badge:'star', held:'lollipop' },
+  Chef: { body:'sweet', eyes:'goggle', nose:'berry', mouth:'grin', ears:'elf', arms:'wave', feet:'boots', hat:'chef', neck:'bowtie', badge:'daisy' },
+  Royal: { body:'russet', eyes:'sleepy', nose:'carrot', mouth:'mustache', ears:'elf', arms:'relaxed', feet:'sneakers', hat:'crown', neck:'scarf', back:'cape', badge:'star', held:'wand' },
+  Viking: { body:'russet', eyes:'goggle', nose:'berry', mouth:'whoa', ears:'elf', arms:'wave', feet:'boots', hat:'viking', back:'backpack', held:'balloon' },
+  'Bare spud': { body:'russet' },
+};
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#fde7c7');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+camera.position.set(2.6, 2.6, 7.4);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.55, 0);
+controls.enableDamping = true;
+controls.minDistance = 3; controls.maxDistance = 14;
+controls.maxPolarAngle = Math.PI * 0.53;
+
+const sun = new THREE.DirectionalLight('#fff3e0', 2.2);
+sun.position.set(-3, 7, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-3, right:3, top:4, bottom:-2, near:1, far:20 });
+sun.shadow.bias = -0.0005;
+scene.add(sun, new THREE.HemisphereLight('#dfeeff', '#f6d2a2', 0.6));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(20, 64), new THREE.ShadowMaterial({ opacity: 0.18 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+scene.add(ground);
+
+const pieces = {};   // slot -> key -> {label, objects:[]}
+const state = {};
+const turntable = new THREE.Group();
+scene.add(turntable);
+
+new GLTFLoader().load('spud_buddy.glb', (gltf) => {
+  turntable.add(gltf.scene);
+  gltf.scene.traverse((o) => {
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    const u = o.userData;
+    if (u && u.slot && u.part) {
+      const s = (pieces[u.slot] ||= {});
+      (s[u.part] ||= { label: u.label || u.part, objects: [] }).objects.push(o);
+    }
+  });
+  document.getElementById('loading').remove();
+  buildUI();
+  apply(PRESETS.Classic);
+}, undefined, (e) => { document.getElementById('loading').textContent = 'Could not load spud_buddy.glb'; console.error(e); });
+
+function buildUI() {
+  const pre = document.getElementById('presets');
+  for (const name of Object.keys(PRESETS)) {
+    const b = document.createElement('button');
+    b.textContent = name; b.onclick = () => apply(PRESETS[name]);
+    pre.appendChild(b);
+  }
+  const sh = document.createElement('button');
+  sh.id = 'shuffle'; sh.textContent = '🎲 Surprise me'; sh.onclick = shuffle;
+  pre.appendChild(sh);
+
+  const slots = document.getElementById('slots');
+  for (const [slot, title, optional] of SLOTS) {
+    if (!pieces[slot]) continue;
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<h3>${title}</h3>`;
+    const chips = document.createElement('div'); chips.className = 'chips';
+    const opts = Object.entries(pieces[slot]).map(([k, v]) => [k, v.label]);
+    if (optional) opts.push([null, 'None']);
+    for (const [k, label] of opts) {
+      const b = document.createElement('button');
+      b.textContent = label; b.dataset.slot = slot; b.dataset.key = k ?? '';
+      b.onclick = () => set(slot, k);
+      chips.appendChild(b);
+    }
+    row.appendChild(chips); slots.appendChild(row);
+  }
+}
+
+function set(slot, key) {
+  state[slot] = key;
+  for (const [k, v] of Object.entries(pieces[slot] || {}))
+    v.objects.forEach((o) => { o.visible = k === key; });
+  document.querySelectorAll(`button[data-slot="${slot}"]`).forEach((b) =>
+    b.classList.toggle('on', (b.dataset.key || null) === (key ?? null)));
+}
+function apply(cfg) { for (const [slot] of SLOTS) if (pieces[slot]) set(slot, cfg[slot] ?? (slot === 'body' ? 'russet' : null)); }
+function shuffle() {
+  for (const [slot, , optional] of SLOTS) {
+    if (!pieces[slot]) continue;
+    const keys = Object.keys(pieces[slot]);
+    if (optional && slot !== 'eyes' && slot !== 'mouth' && Math.random() < 0.3) set(slot, null);
+    else set(slot, keys[Math.floor(Math.random() * keys.length)]);
+  }
+}
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = stage;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>
