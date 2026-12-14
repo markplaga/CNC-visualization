@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glow Pegs 3D</title>
-<meta name="claude:search" content="A 3D glowing peg light board toy: push translucent colored pegs into a backlit black board and watch them glow. Paint, erase, flood fill, mirror, stamp or scroll text, load procedural pictures and run light shows like twinkle, chase and rainbow. Looks like a classic light-up peg art toy in a dark room, rendered in 3D with bloom.">
+<meta name="claude:search" content="A 3D glowing peg light board toy: push translucent colored pegs into a backlit black board and watch them glow. Paint, erase, flood fill, mirror, stamp or scroll text, save pictures in the browser, load procedural pictures and run light shows like twinkle, chase and rainbow. Looks like a classic light-up peg art toy in a dark room, rendered in 3D with bloom.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -44,6 +44,15 @@ select option{background:#1a1230}
 .panel p{margin:4px 0 10px;color:var(--dim);font-size:14px}
 .pats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pats button{min-height:52px;font-size:15px;justify-content:flex-start;padding:0 10px}
+.saved{display:grid;gap:8px;margin-top:6px}
+.saved .it{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:6px}
+.saved canvas{width:84px;height:60px;border-radius:8px;background:#060507;cursor:pointer}
+.saved b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.saved small{color:var(--dim);font-size:13px}
+.saved .acts{display:flex;gap:4px}
+.saved .acts button{min-width:44px;padding:0 8px;font-size:14px}
+.saved .del.sure{background:rgba(255,60,80,.25);border-color:#ff5566}
+.empty{color:var(--dim);font-size:14px;margin:6px 0}
 .pats i{width:22px;height:22px;border-radius:50%;flex:none;background:var(--g)}
 .row{display:flex;gap:8px;margin-top:8px}
 .row input[type=text],textarea{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px;color:var(--ink);font-family:inherit}
@@ -71,8 +80,18 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc)}
 </div>
 <div id="help">Click or drag to push pegs in. Right‑drag to turn the board, scroll to zoom. On touch: one finger draws, two fingers turn and zoom.</div>
 
+<div class="panel" id="pSave">
+  <h2>Save this picture</h2>
+  <p>It's kept in this browser, so it'll be here next time you open the board on this device.</p>
+  <div class="row"><input type="text" id="saveName" maxlength="40" aria-label="Picture name"><button id="bDoSave">Save</button></div>
+  <h2 style="margin-top:16px">My pictures</h2>
+  <div class="saved" id="savedList"></div>
+</div>
+
 <div class="panel" id="pPat">
-  <h2>Pictures</h2>
+  <h2>My pictures</h2>
+  <div class="saved" id="savedList2"></div>
+  <h2 style="margin-top:16px">Pictures</h2>
   <p>Pegs pop in one by one. Your current picture can be undone.</p>
   <div class="pats" id="pats"></div>
   <h2 style="margin-top:16px">Stamp text</h2>
@@ -93,7 +112,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc)}
   <p>Copy your board as text, or paste a code to load one.</p>
   <textarea id="code" aria-label="Board code" spellcheck="false"></textarea>
   <div class="row"><button id="bCopy" style="flex:1">Copy code</button><button id="bLoad" style="flex:1">Load code</button></div>
-  <div class="kbd">Keys: 1–9 colours · P peg · E erase · F fill · I pick colour · M mirror · Ctrl+Z / Ctrl+Y · L lights · Space light show</div>
+  <div class="kbd">Keys: 1–9 colours · Ctrl+S save · P peg · E erase · F fill · I pick colour · M mirror · Ctrl+Z / Ctrl+Y · L lights · Space light show</div>
 </div>
 
 <div id="dock">
@@ -106,6 +125,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc)}
     <button id="bMirror" title="Mirror (M)"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span class="lbl" id="mirLbl">Mirror off</span></button>
     <button id="bUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button id="bRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button id="bSave" title="Save this picture (Ctrl+S)"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span class="lbl">Save</span></button>
     <button id="bClear" title="Knock every peg out"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg><span class="lbl">Clear</span></button>
   </div>
   <div class="sep"></div>
@@ -644,7 +664,8 @@ function stopTicker() {
 
 // ---------- save / load ----------
 const KEY = 'glowpegs.v1';
-function encode() { let s = '', run = 0, prev = -1; const out = []; for (let i = 0; i < N; i++) { const v = grid[i]; if (v === prev && run < 61) run++; else { if (prev >= 0) out.push(prev + (run > 1 ? '*' + run : '')); prev = v; run = 1; } } out.push(prev + (run > 1 ? '*' + run : '')); return 'GP1:' + out.join(','); }
+function encode() { return encodeGrid(grid); }
+function encodeGrid(grid) { let run = 0, prev = -1; const out = []; for (let i = 0; i < N; i++) { const v = grid[i]; if (v === prev && run < 61) run++; else { if (prev >= 0) out.push(prev + (run > 1 ? '*' + run : '')); prev = v; run = 1; } } out.push(prev + (run > 1 ? '*' + run : '')); return 'GP1:' + out.join(','); }
 function decode(s) { s = (s || '').trim(); if (!s.startsWith('GP1:')) return null; const g = new Uint8Array(N); let i = 0; for (const t of s.slice(4).split(',')) { const [v, n] = t.split('*'); const val = +v, cnt = n ? +n : 1; if (!(val >= 0 && val <= 9) || !(cnt >= 1)) return null; for (let k = 0; k < cnt && i < N; k++) g[i++] = valid[i - 1] ? val : 0; } return g; }
 let saveT = 0;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, encode()); } catch (e) { } }, 300); }
@@ -674,9 +695,58 @@ $('power').onclick = () => setPower(!power);
 let fx = 'steady';
 $('fx').onchange = e => { fx = e.target.value; };
 $('bView').onclick = () => fitView(true);
-const panels = { bPat: $('pPat'), bMore: $('pMore') };
+const panels = { bPat: $('pPat'), bMore: $('pMore'), bSave: $('pSave') };
 function closePanels() { for (const p of Object.values(panels)) p.classList.remove('open'); }
-for (const [b, p] of Object.entries(panels)) $(b).onclick = e => { e.stopPropagation(); const o = !p.classList.contains('open'); closePanels(); p.classList.toggle('open', o); if (o && b === 'bMore') $('code').value = encode(); };
+for (const [b, p] of Object.entries(panels)) $(b).onclick = e => { e.stopPropagation(); const o = !p.classList.contains('open'); closePanels(); p.classList.toggle('open', o); if (o && b === 'bMore') $('code').value = encode(); if (o) renderSaved(); if (o && b === 'bSave') { $('saveName').value = nextName(); $('saveName').select(); } };
+
+// ---------- my pictures (saved in this browser) ----------
+const LIB = 'glowpegs.pictures.v1';
+function readLib() { try { const a = JSON.parse(localStorage.getItem(LIB) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.code === 'string') : []; } catch (e) { return []; } }
+function writeLib(a) { try { localStorage.setItem(LIB, JSON.stringify(a)); return true; } catch (e) { return false; } }
+function nextName() { const a = readLib(); let n = a.length + 1; while (a.some(x => x.name === 'Picture ' + n)) n++; return 'Picture ' + n; }
+function currentGrid() { return ticker ? ticker.backup : grid; }
+function savePicture() {
+  const g = currentGrid();
+  if (!g.some(v => v)) { toast('Put some pegs in first'); return; }
+  const name = ($('saveName').value || '').trim().slice(0, 40) || nextName();
+  const enc = encodeGrid(g), a = readLib(), old = a.findIndex(x => x.name === name);
+  const item = { id: old >= 0 ? a[old].id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, code: enc, t: Date.now() };
+  if (old >= 0) a.splice(old, 1);
+  a.unshift(item);
+  if (!writeLib(a)) { toast("This browser won't let the page save"); return; }
+  toast(old >= 0 ? 'Updated “' + name + '”' : 'Saved “' + name + '”'); click(1.5); click(2, 0.08);
+  renderSaved(); $('saveName').value = nextName();
+}
+function drawThumb(cvs, g) {
+  const ctx = cvs.getContext('2d'), w = cvs.width = 168, h = cvs.height = 120;
+  ctx.fillStyle = '#060507'; ctx.fillRect(0, 0, w, h);
+  const sx = w / (W + 2), sy = h / (H + 2);
+  for (let i = 0; i < N; i++) if (g[i]) { ctx.fillStyle = PAL[g[i] - 1][1]; ctx.beginPath(); ctx.arc((cx[i] + W / 2 + 1) * sx, (H / 2 - cy[i] + 1) * sy, Math.min(sx, sy) * 0.55, 0, 7); ctx.fill(); }
+}
+function renderSaved() {
+  const a = readLib();
+  for (const id of ['savedList', 'savedList2']) {
+    const box = $(id); box.textContent = '';
+    if (!a.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'Nothing saved yet. Press Save to keep a picture.'; box.append(p); continue; }
+    for (const it of a) {
+      const g = decode(it.code); if (!g) continue;
+      const row = document.createElement('div'); row.className = 'it';
+      const cvs = document.createElement('canvas'); drawThumb(cvs, g); cvs.title = 'Load'; cvs.onclick = () => loadSaved(it);
+      const txt = document.createElement('div'); const b = document.createElement('b'); b.textContent = it.name; const sm = document.createElement('small');
+      sm.textContent = new Date(it.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); txt.append(b, sm);
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const ld = document.createElement('button'); ld.textContent = 'Load'; ld.onclick = () => loadSaved(it);
+      const del = document.createElement('button'); del.className = 'del'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + it.name);
+      del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg>';
+      del.onclick = e => { e.stopPropagation(); if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Sure?'; setTimeout(() => { if (del.isConnected) renderSaved(); }, 2500); return; } writeLib(readLib().filter(x => x.id !== it.id)); renderSaved(); toast('Deleted “' + it.name + '”'); };
+      acts.append(ld, del); row.append(cvs, txt, acts); box.append(row);
+    }
+  }
+}
+function loadSaved(it) { const g = decode(it.code); if (!g) { toast('That picture could not be read'); return; } stopTicker(); snapshot(); restore(g, true); closePanels(); toast('Loaded “' + it.name + '”'); }
+$('bDoSave').onclick = savePicture;
+$('saveName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') savePicture(); });
+for (const id of ['pSave', 'pPat', 'pMore']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('pats').innerHTML = pictures.map((p, k) => `<button data-k="${k}"><i style="--g:${p.g}"></i>${p.name}</button>`).join('');
 $('pats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadPicture(pictures[+b.dataset.k]); });
 $('bTxt').onclick = () => $('scrollTxt').checked ? startTicker($('txt').value, $('rainbowTxt').checked) : stampText($('txt').value, $('rainbowTxt').checked);
@@ -697,6 +767,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); if (!$('pSave').classList.contains('open')) $('bSave').click(); else savePicture(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k >= '1' && k <= '9') { setColour(+k); if (tool === 'erase' || tool === 'pick') setTool('peg'); }
   else if (k === 'p') setTool('peg'); else if (k === 'e') setTool('erase'); else if (k === 'f') setTool('fill'); else if (k === 'i') setTool('pick');
