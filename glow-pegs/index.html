@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glow Pegs 3D</title>
-<meta name="claude:search" content="A 3D glowing peg light board toy: push translucent colored pegs into a backlit black board and watch them glow. Paint, erase, flood fill, mirror, stamp or scroll text, save pictures in the browser, load procedural pictures and run light shows like twinkle, chase and rainbow. Looks like a classic light-up peg art toy in a dark room, rendered in 3D with bloom.">
+<meta name="claude:search" content="A 3D glowing peg light board toy: push translucent colored pegs into a backlit black board and watch them glow. Paint, erase, flood fill, mirror, stamp or scroll text, save pictures in the browser, build slideshows that assemble each picture peg by peg, load procedural pictures and run light shows like twinkle, chase and rainbow. Looks like a classic light-up peg art toy in a dark room, rendered in 3D with bloom.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -53,6 +53,23 @@ select option{background:#1a1230}
 .saved .acts button{min-width:44px;padding:0 8px;font-size:14px}
 .saved .del.sure{background:rgba(255,60,80,.25);border-color:#ff5566}
 .empty{color:var(--dim);font-size:14px;margin:6px 0}
+.slides{display:grid;gap:6px;margin-top:6px}
+.slides .it{display:grid;grid-template-columns:22px 64px minmax(0,1fr) auto;gap:8px;align-items:center;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;padding:5px}
+.slides .n{color:var(--dim);font-weight:800;text-align:center}
+.slides canvas{width:64px;height:46px;border-radius:6px;background:#060507}
+.slides b{font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.slides .acts{display:flex;gap:2px}
+.slides .acts button{min-width:36px;min-height:40px;padding:0 6px;font-size:14px}
+.panel select{width:100%;margin-top:4px}
+.panel .row select{width:auto;flex:1;margin:0}
+.big{width:100%;margin-top:14px;min-height:52px;font-size:18px;background:rgba(255,210,58,.2);border-color:var(--acc)}
+body.playing #dock,body.playing #top .sp~button,body.playing .panel,body.playing #help{display:none!important}
+#player{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:8px 10px;z-index:6;max-width:calc(100% - 20px);overflow:hidden;transition:opacity .4s}
+#player .info{min-width:0;padding:0 6px;text-align:center}
+#player .info b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+#player .info small{color:var(--dim);font-size:13px}
+#prog{position:absolute;left:0;bottom:0;height:3px;background:var(--acc);width:0}
+body.playing.idle #player{opacity:.15}
 .pats i{width:22px;height:22px;border-radius:50%;flex:none;background:var(--g)}
 .row{display:flex;gap:8px;margin-top:8px}
 .row input[type=text],textarea{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px;color:var(--ink);font-family:inherit}
@@ -75,6 +92,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc)}
   <div><h1>Glow Pegs 3D</h1><div id="count">0 pegs</div></div>
   <div class="sp"></div>
   <button id="bStop" hidden title="Stop the scrolling text"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span class="lbl">Stop scrolling</span></button>
+  <button id="bShow" title="Slideshows"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M10 8l5 2.5-5 2.5z"/><path d="M8 21h8M12 17v4"/></svg><span class="lbl">Shows</span></button>
   <button id="bPat" title="Pictures and text"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><span class="lbl">Pictures</span></button>
   <button id="bMore" title="Save, load and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">More</span></button>
 </div>
@@ -143,6 +161,42 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc)}
     <button id="bView" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
   </div>
   </div>
+</div>
+<div class="panel" id="pShow">
+  <h2>Slideshows</h2>
+  <p>Put your saved pictures on slides. When you play the show, each picture gets built peg by peg, then the show moves on to the next one.</p>
+  <div class="row"><select id="showSel" aria-label="Pick a show"></select><button id="bNewShow">New</button></div>
+  <div id="showEd">
+    <div class="row"><input type="text" id="showName" maxlength="40" aria-label="Show name"><button id="bDelShow" title="Delete this show" aria-label="Delete this show"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg></button></div>
+    <h2 style="margin-top:14px;font-size:17px">Slides</h2>
+    <div class="slides" id="slideList"></div>
+    <div class="row"><select id="addPic" aria-label="Picture to add"></select><button id="bAddSlide">Add slide</button></div>
+    <p style="margin-top:12px">How each picture gets built</p>
+    <select id="buildSel" aria-label="Build style">
+      <option value="center">From the middle out</option>
+      <option value="sweep">Left to right</option>
+      <option value="rain">Top to bottom</option>
+      <option value="spiral">Spiral</option>
+      <option value="colour">One colour at a time</option>
+      <option value="random">Random sprinkle</option>
+    </select>
+    <p style="margin-top:10px">Build speed</p>
+    <input type="range" id="buildSpd" min="1" max="10" step="1" value="5" aria-label="Build speed" style="width:100%;accent-color:#ffd23a">
+    <p style="margin-top:6px">Seconds to show each finished picture: <b id="holdV">5</b></p>
+    <input type="range" id="holdSel" min="1" max="30" step="1" value="5" aria-label="Seconds on each slide" style="width:100%;accent-color:#ffd23a">
+    <label class="ck"><input type="checkbox" id="autoAdv" checked> Go to the next slide by itself</label>
+    <label class="ck"><input type="checkbox" id="loopShow" checked> Start over after the last slide</label>
+    <button class="big" id="bPlay"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Play show</button>
+  </div>
+</div>
+
+<div id="player" hidden>
+  <button id="plPrev" title="Previous slide (←)" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M19 5L9 12l10 7zM5 5v14"/></svg></button>
+  <button id="plPause" title="Pause or play (Space)" aria-label="Pause"><svg viewBox="0 0 24 24" id="plIcon"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="plNext" title="Next slide (→)" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button>
+  <div class="info"><b id="plName"></b><small id="plCount"></small></div>
+  <button id="plExit" title="Stop the show (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="lbl">Exit</span></button>
+  <div id="prog"></div>
 </div>
 <div id="toast"></div>
 
@@ -476,6 +530,7 @@ cv.addEventListener('pointerdown', e => {
   const hp = $('help'); if (hp) hp.remove();
   audio();
   closePanels();
+  if (show) { wake(); return; }
   if (pointers.size > 1) { if (stroking && strokeChanged) { /* keep */ } stroking = false; return; }
   if (e.button !== 0) return;
   const p = cellAt(e); if (!p) return;
@@ -695,9 +750,9 @@ $('power').onclick = () => setPower(!power);
 let fx = 'steady';
 $('fx').onchange = e => { fx = e.target.value; };
 $('bView').onclick = () => fitView(true);
-const panels = { bPat: $('pPat'), bMore: $('pMore'), bSave: $('pSave') };
+const panels = { bPat: $('pPat'), bMore: $('pMore'), bSave: $('pSave'), bShow: $('pShow') };
 function closePanels() { for (const p of Object.values(panels)) p.classList.remove('open'); }
-for (const [b, p] of Object.entries(panels)) $(b).onclick = e => { e.stopPropagation(); const o = !p.classList.contains('open'); closePanels(); p.classList.toggle('open', o); if (o && b === 'bMore') $('code').value = encode(); if (o) renderSaved(); if (o && b === 'bSave') { $('saveName').value = nextName(); $('saveName').select(); } };
+for (const [b, p] of Object.entries(panels)) $(b).onclick = e => { e.stopPropagation(); const o = !p.classList.contains('open'); closePanels(); p.classList.toggle('open', o); if (o && b === 'bMore') $('code').value = encode(); if (o) renderSaved(); if (o && b === 'bShow') renderShows(); if (o && b === 'bSave') { $('saveName').value = nextName(); $('saveName').select(); } };
 
 // ---------- my pictures (saved in this browser) ----------
 const LIB = 'glowpegs.pictures.v1';
@@ -715,7 +770,7 @@ function savePicture() {
   a.unshift(item);
   if (!writeLib(a)) { toast("This browser won't let the page save"); return; }
   toast(old >= 0 ? 'Updated “' + name + '”' : 'Saved “' + name + '”'); click(1.5); click(2, 0.08);
-  renderSaved(); $('saveName').value = nextName();
+  renderSaved(); renderShows(); $('saveName').value = nextName();
 }
 function drawThumb(cvs, g) {
   const ctx = cvs.getContext('2d'), w = cvs.width = 168, h = cvs.height = 120;
@@ -738,7 +793,7 @@ function renderSaved() {
       const ld = document.createElement('button'); ld.textContent = 'Load'; ld.onclick = () => loadSaved(it);
       const del = document.createElement('button'); del.className = 'del'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + it.name);
       del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg>';
-      del.onclick = e => { e.stopPropagation(); if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Sure?'; setTimeout(() => { if (del.isConnected) renderSaved(); }, 2500); return; } writeLib(readLib().filter(x => x.id !== it.id)); renderSaved(); toast('Deleted “' + it.name + '”'); };
+      del.onclick = e => { e.stopPropagation(); if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Sure?'; setTimeout(() => { if (del.isConnected) renderSaved(); }, 2500); return; } writeLib(readLib().filter(x => x.id !== it.id)); renderSaved(); renderShows(); toast('Deleted “' + it.name + '”'); };
       acts.append(ld, del); row.append(cvs, txt, acts); box.append(row);
     }
   }
@@ -746,7 +801,7 @@ function renderSaved() {
 function loadSaved(it) { const g = decode(it.code); if (!g) { toast('That picture could not be read'); return; } stopTicker(); snapshot(); restore(g, true); closePanels(); toast('Loaded “' + it.name + '”'); }
 $('bDoSave').onclick = savePicture;
 $('saveName').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') savePicture(); });
-for (const id of ['pSave', 'pPat', 'pMore']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+for (const id of ['pSave', 'pPat', 'pMore', 'pShow']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('pats').innerHTML = pictures.map((p, k) => `<button data-k="${k}"><i style="--g:${p.g}"></i>${p.name}</button>`).join('');
 $('pats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadPicture(pictures[+b.dataset.k]); });
 $('bTxt').onclick = () => $('scrollTxt').checked ? startTicker($('txt').value, $('rainbowTxt').checked) : stampText($('txt').value, $('rainbowTxt').checked);
@@ -760,11 +815,156 @@ let brightness = 1.1; $('bright').oninput = e => { brightness = +e.target.value;
 $('bCopy').onclick = async () => { const s = encode(); $('code').value = s; try { await navigator.clipboard.writeText(s); toast('Board code copied'); } catch (e) { $('code').select(); toast('Select the code and copy it'); } };
 $('bLoad').onclick = () => { const g = decode($('code').value); if (!g) { toast('That code does not look right'); return; } stopTicker(); snapshot(); restore(g, true); closePanels(); toast('Board loaded'); };
 $('code').addEventListener('keydown', e => e.stopPropagation());
+// ---------- slideshows ----------
+const SHOWS = 'glowpegs.shows.v1';
+function readShows() { try { const a = JSON.parse(localStorage.getItem(SHOWS) || '[]'); return Array.isArray(a) ? a.filter(x => x && Array.isArray(x.slides)) : []; } catch (e) { return []; } }
+function writeShows(a) { try { localStorage.setItem(SHOWS, JSON.stringify(a)); return true; } catch (e) { toast("This browser won't let the page save"); return false; } }
+let curShow = null;
+try { curShow = localStorage.getItem(SHOWS + '.cur'); } catch (e) { }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function getShow() { const a = readShows(); return a.find(x => x.id === curShow) || a[0] || null; }
+function updShow(fn) { const a = readShows(), sh = a.find(x => x.id === curShow); if (!sh) return; fn(sh); writeShows(a); renderShows(); }
+function newShow() {
+  const a = readShows(); let n = a.length + 1; while (a.some(x => x.name === 'Show ' + n)) n++;
+  const sh = { id: uid(), name: 'Show ' + n, slides: [], build: 'center', speed: 5, hold: 5, auto: true, loop: true };
+  a.push(sh); if (writeShows(a)) { curShow = sh.id; try { localStorage.setItem(SHOWS + '.cur', curShow); } catch (e) { } renderShows(); }
+}
+const slideGrid = sl => { const live = readLib().find(x => x.id === sl.pid); return decode(live ? live.code : sl.code); };
+const slideName = sl => { const live = readLib().find(x => x.id === sl.pid); return live ? live.name : sl.name; };
+function renderShows() {
+  const a = readShows(), sh = getShow();
+  if (sh) curShow = sh.id;
+  const sel = $('showSel'); sel.textContent = '';
+  if (!a.length) { const o = document.createElement('option'); o.textContent = 'No shows yet. Press New.'; o.value = ''; sel.append(o); }
+  for (const x of a) { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name + ' (' + x.slides.length + (x.slides.length === 1 ? ' slide)' : ' slides)'); o.selected = x.id === curShow; sel.append(o); }
+  $('showEd').hidden = !sh; if (!sh) return;
+  if (document.activeElement !== $('showName')) $('showName').value = sh.name;
+  $('buildSel').value = sh.build; $('buildSpd').value = sh.speed; $('holdSel').value = sh.hold; $('holdV').textContent = sh.hold;
+  $('autoAdv').checked = sh.auto; $('loopShow').checked = sh.loop;
+  const box = $('slideList'); box.textContent = '';
+  if (!sh.slides.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'No slides yet. Pick a saved picture below and press Add slide.'; box.append(p); }
+  sh.slides.forEach((sl, k) => {
+    const row = document.createElement('div'); row.className = 'it';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = k + 1;
+    const cvs = document.createElement('canvas'); const g = slideGrid(sl); if (g) drawThumb(cvs, g);
+    const b = document.createElement('b'); b.textContent = slideName(sl);
+    const acts = document.createElement('div'); acts.className = 'acts';
+    const mk = (label, title, fn, dis) => { const bt = document.createElement('button'); bt.textContent = label; bt.title = title; bt.setAttribute('aria-label', title); bt.disabled = dis; if (dis) bt.style.opacity = .35; bt.onclick = fn; acts.append(bt); };
+    mk('↑', 'Move up', () => updShow(s => s.slides.splice(k - 1, 0, s.slides.splice(k, 1)[0])), k === 0);
+    mk('↓', 'Move down', () => updShow(s => s.slides.splice(k + 1, 0, s.slides.splice(k, 1)[0])), k === sh.slides.length - 1);
+    mk('✕', 'Remove slide', () => updShow(s => s.slides.splice(k, 1)), false);
+    row.append(n, cvs, b, acts); box.append(row);
+  });
+  const ap = $('addPic'); ap.textContent = '';
+  for (const it of readLib()) { const o = document.createElement('option'); o.value = it.id; o.textContent = it.name; ap.append(o); }
+  const o = document.createElement('option'); o.value = '__board'; o.textContent = 'The board as it is now'; ap.append(o);
+  $('bPlay').disabled = !sh.slides.length; $('bPlay').style.opacity = sh.slides.length ? 1 : .4;
+}
+$('bNewShow').onclick = newShow;
+$('showSel').onchange = e => { curShow = e.target.value; try { localStorage.setItem(SHOWS + '.cur', curShow); } catch (er) { } renderShows(); };
+$('showName').addEventListener('input', e => { const v = e.target.value.trim().slice(0, 40); if (v) updShow(s => { s.name = v; }); });
+$('showName').addEventListener('keydown', e => e.stopPropagation());
+$('bDelShow').onclick = () => {
+  const b = $('bDelShow');
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Sure?'; b.style.background = 'rgba(255,60,80,.25)'; setTimeout(() => { b.classList.remove('sure'); b.style.background = ''; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg>'; }, 2500); return; }
+  const sh = getShow(); writeShows(readShows().filter(x => x.id !== curShow)); curShow = null; renderShows(); if (sh) toast('Deleted “' + sh.name + '”');
+};
+$('bAddSlide').onclick = () => {
+  if (!getShow()) return;
+  const v = $('addPic').value;
+  if (v === '__board') { const g = currentGrid(); if (!g.some(x => x)) { toast('The board is empty'); return; } updShow(s => s.slides.push({ pid: '', code: encodeGrid(g), name: 'Board snapshot' })); }
+  else { const it = readLib().find(x => x.id === v); if (!it) return; updShow(s => s.slides.push({ pid: it.id, code: it.code, name: it.name })); }
+  click(1.6);
+};
+$('buildSel').onchange = e => updShow(s => { s.build = e.target.value; });
+$('buildSpd').onchange = e => updShow(s => { s.speed = +e.target.value; });
+$('holdSel').oninput = e => { $('holdV').textContent = e.target.value; };
+$('holdSel').onchange = e => updShow(s => { s.hold = +e.target.value; });
+$('autoAdv').onchange = e => updShow(s => { s.auto = e.target.checked; });
+$('loopShow').onchange = e => updShow(s => { s.loop = e.target.checked; });
+
+// player
+let show = null, idleT = 0;
+function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 3000); }
+function playShow() {
+  const sh = getShow(); if (!sh || !sh.slides.length) return;
+  const slides = sh.slides.map(sl => ({ g: slideGrid(sl), name: slideName(sl) })).filter(x => x.g);
+  if (!slides.length) { toast('Those pictures could not be read'); return; }
+  stopTicker(); closePanels(); audio();
+  show = { sh, slides, i: -1, paused: !sh.auto, before: grid.slice(), next: Infinity, built: 0, start: 0 };
+  document.body.classList.add('playing'); $('player').hidden = false; wake();
+  setPauseIcon(); stepShow(1);
+}
+function buildOrder(cells, style) {
+  const key = {
+    center: i => Math.hypot(cx[i], cy[i] * 1.2),
+    sweep: i => cx[i] + Math.random() * 0.8,
+    rain: i => -cy[i] + Math.random() * 0.6,
+    spiral: i => ((Math.atan2(cy[i], cx[i]) + Math.PI) / (2 * Math.PI)) + Math.hypot(cx[i], cy[i]) * 0.25,
+    colour: i => grid[i] * 1000 + cx[i] + Math.random(),
+    random: () => Math.random()
+  }[style] || (i => Math.hypot(cx[i], cy[i]));
+  return cells.map(i => [i, key(i)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+}
+function goSlide(k) {
+  const { slides, sh } = show, s = slides[k];
+  const first = show.i < 0; show.i = k;
+  // knock out pegs that don't belong on the new picture (all of them for the first slide)
+  let knocked = 0;
+  for (let i = 0; i < N; i++) if (grid[i] && (first || grid[i] !== s.g[i])) { dropPeg(i, grid[i], Math.random() * 0.35, 0.7); grid[i] = 0; refreshCell(i); knocked++; }
+  if (knocked) { shake = 0.35; for (let k2 = 0; k2 < Math.min(10, knocked / 8); k2++) click(0.6 + Math.random(), Math.random() * 0.5, 0.15); }
+  const lead = knocked ? 650 : 150;
+  const todo = []; for (let i = 0; i < N; i++) if (s.g[i] && grid[i] !== s.g[i]) { grid[i] = s.g[i]; todo.push(i); }
+  const order = buildOrder(todo, sh.build);
+  const perPeg = [60, 40, 28, 20, 14, 10, 7, 5, 3.5, 2.2][(sh.speed || 5) - 1];
+  const total = Math.min(order.length * perPeg, 30000);
+  const t0 = now();
+  order.forEach((i, r) => {
+    const d = lead + (order.length > 1 ? r / (order.length - 1) : 0) * total;
+    refreshCell(i); anim.set(i, { t0: t0 + d });
+    if (r % Math.max(1, Math.round(28 / perPeg)) === 0) click(pitchOf(grid[i]), d / 1000, 0.13);
+  });
+  dirty(); updCount();
+  show.start = t0; show.built = t0 + lead + total + 250;
+  show.next = show.built + sh.hold * 1000;
+  $('plName').textContent = s.name;
+  $('plCount').textContent = 'Slide ' + (k + 1) + ' of ' + slides.length;
+}
+function stepShow(d) {
+  if (!show) return;
+  let k = show.i + d;
+  if (k >= show.slides.length) { if (show.sh.loop || d > 0 && show.i < 0) k = 0; else { show.paused = true; setPauseIcon(); toast('That was the last slide'); return; } }
+  if (k < 0) k = show.slides.length - 1;
+  goSlide(k);
+}
+function togglePause() { if (!show) return; show.paused = !show.paused; if (!show.paused && now() > show.next) show.next = now() + 800; setPauseIcon(); toast(show.paused ? 'Paused' : 'Playing'); }
+function setPauseIcon() { $('plIcon').innerHTML = show && show.paused ? '<path d="M7 4l13 8-13 8z"/>' : '<path d="M8 5v14M16 5v14"/>'; $('plPause').setAttribute('aria-label', show && show.paused ? 'Play' : 'Pause'); }
+function tickShow(t) {
+  const prog = $('prog');
+  if (show.paused) { prog.style.width = '0'; return; }
+  if (t < show.built) prog.style.width = '0';
+  else prog.style.width = Math.min(100, (t - show.built) / (show.next - show.built) * 100) + '%';
+  if (t >= show.next) stepShow(1);
+}
+function exitShow() {
+  if (!show) return;
+  const before = show.before; show = null;
+  document.body.classList.remove('playing', 'idle'); $('player').hidden = true;
+  restore(before, true); toast('Show over');
+}
+$('bPlay').onclick = playShow;
+$('plPrev').onclick = () => { wake(); stepShow(-1); };
+$('plNext').onclick = () => { wake(); stepShow(1); };
+$('plPause').onclick = () => { wake(); togglePause(); };
+$('plExit').onclick = exitShow;
+$('player').addEventListener('pointermove', wake);
+
 let toastT = 0;
 function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1400); }
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
+  if (show) { wake(); if (k === 'arrowright' || k === 'pagedown') { e.preventDefault(); stepShow(1); } else if (k === 'arrowleft' || k === 'pageup') { e.preventDefault(); stepShow(-1); } else if (k === ' ') { e.preventDefault(); togglePause(); } else if (k === 'escape') exitShow(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
   if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); if (!$('pSave').classList.contains('open')) $('bSave').click(); else savePicture(); return; }
@@ -855,6 +1055,7 @@ function frame_(t) {
   }
   if (changed) dirty();
   if (ticker) { ticker.acc += dt * scrollSpd; let moved = false; while (ticker.acc >= 1) { ticker.acc--; ticker.pos++; if (ticker.pos >= ticker.cols.length) ticker.pos = 0; moved = true; } if (moved) tickerStep(); }
+  if (show) tickShow(t);
   stepFalling(dt);
 
   // hover ghost
