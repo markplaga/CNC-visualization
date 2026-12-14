@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glow Pegs 3D</title>
+<meta name="claude:search" content="A 3D glowing peg light board toy: push translucent colored pegs into a backlit black board and watch them glow. Paint, erase, flood fill, mirror, stamp text, load procedural pictures and run light shows like twinkle, chase and rainbow. Looks like a classic light-up peg art toy in a dark room, rendered in 3D with bloom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4efff;--dim:#a89fc4;--glass:rgba(22,16,40,.78);--line:rgba(255,255,255,.1);--acc:#ffd23a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#07060b;color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#stage{position:fixed;inset:0;touch-action:none}
+canvas{display:block;outline:none}
+#top{position:fixed;left:16px;top:12px;right:16px;display:flex;align-items:center;gap:12px;pointer-events:none;z-index:2}
+h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800;letter-spacing:.5px;background:linear-gradient(90deg,#ff3b4e,#ff8a1e,#ffe23a,#38ff7c,#2f86ff,#a55bff,#ff52cf);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(255,120,200,.35))}
+#count{color:var(--dim);font-size:14px;margin-top:6px}
+#top .sp{flex:1}
+#top button{pointer-events:auto}
+#dock{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(1180px,calc(100% - 20px));background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;z-index:3;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.sep{width:1px;align-self:stretch;background:var(--line)}
+.bar{display:contents}
+button,select,input{font:inherit;color:var(--ink)}
+button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,transform .1s}
+button:hover{background:rgba(255,255,255,.12)}
+button:active{transform:scale(.95)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:rgba(255,210,58,.18);border-color:var(--acc);color:#fff}
+button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sw{width:38px;height:38px;min-width:38px;min-height:38px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.15);background:var(--c);box-shadow:0 0 10px var(--c),inset 0 -6px 10px rgba(0,0,0,.35),inset 0 5px 8px rgba(255,255,255,.55);position:relative}
+.sw,.sw:hover,.sw.on{background:var(--c)}
+.sw.on{border-color:#fff;transform:scale(1.15);box-shadow:0 0 22px var(--c),0 0 4px #fff,inset 0 -6px 10px rgba(0,0,0,.35),inset 0 5px 8px rgba(255,255,255,.55)}
+.sw small{position:absolute;bottom:-3px;right:-3px;font-size:11px;line-height:1;background:#120c22;border-radius:6px;padding:2px 4px;color:var(--dim)}
+select{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:0 10px;font-size:16px;font-weight:700}
+select option{background:#1a1230}
+#power.on{background:rgba(60,255,130,.16);border-color:#3cff82}
+#power{font-size:15px}
+.panel{position:fixed;right:12px;top:70px;width:min(340px,calc(100% - 24px));background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px;padding:14px 16px 16px;z-index:4;display:none;max-height:calc(100% - 190px);overflow:auto}
+.panel.open{display:block}
+.panel h2{margin:0 0 8px;font-size:20px}
+.panel p{margin:4px 0 10px;color:var(--dim);font-size:14px}
+.pats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pats button{min-height:52px;font-size:15px;justify-content:flex-start;padding:0 10px}
+.pats i{width:22px;height:22px;border-radius:50%;flex:none;background:var(--g)}
+.row{display:flex;gap:8px;margin-top:8px}
+.row input[type=text],textarea{flex:1;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;font-size:16px;color:var(--ink);font-family:inherit}
+textarea{width:100%;min-height:90px;padding:10px;font-size:13px;font-family:ui-monospace,monospace;resize:vertical}
+label.ck{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px}
+label.ck input{width:20px;height:20px;accent-color:var(--acc)}
+.kbd{color:var(--dim);font-size:13px;margin-top:10px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 16px;font-weight:700;z-index:5;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:9;background:#07060b;font-size:22px;font-weight:700;color:var(--dim);transition:opacity .6s}
+#help{position:fixed;left:16px;top:96px;color:var(--dim);font-size:14px;max-width:300px;z-index:1;pointer-events:none}
+@media(max-width:700px){#help{display:none}.sep{display:none}#dock{gap:8px;padding:8px 6px;border-radius:18px}#swatches{gap:4px;flex-wrap:nowrap;width:100%;justify-content:space-between;padding:0 4px}.sw{width:32px;height:32px;min-width:32px;min-height:32px}.sw small{display:none}.bar{display:flex;gap:6px;overflow-x:auto;width:100%;padding:2px 2px 4px;scrollbar-width:none}.bar .grp{flex-wrap:nowrap;flex:none}.bar button,.bar select{flex:none}button{padding:0 10px}.lbl{display:none}.panel{top:64px;max-height:calc(100% - 200px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="loading">Warming up the light box…</div>
+<div id="stage"></div>
+<div id="top">
+  <div><h1>Glow Pegs 3D</h1><div id="count">0 pegs</div></div>
+  <div class="sp"></div>
+  <button id="bPat" title="Pictures and text"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><span class="lbl">Pictures</span></button>
+  <button id="bMore" title="Save, load and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">More</span></button>
+</div>
+<div id="help">Click or drag to push pegs in. Right‑drag to turn the board, scroll to zoom. On touch: one finger draws, two fingers turn and zoom.</div>
+
+<div class="panel" id="pPat">
+  <h2>Pictures</h2>
+  <p>Pegs pop in one by one. Your current picture can be undone.</p>
+  <div class="pats" id="pats"></div>
+  <h2 style="margin-top:16px">Stamp text</h2>
+  <div class="row"><input type="text" id="txt" maxlength="24" value="HELLO" aria-label="Text to stamp"><button id="bTxt">Stamp</button></div>
+  <label class="ck"><input type="checkbox" id="rainbowTxt" checked> Rainbow letters</label>
+</div>
+
+<div class="panel" id="pMore">
+  <h2>Board</h2>
+  <label class="ck"><input type="checkbox" id="snd" checked> Sounds</label>
+  <label class="ck"><input type="checkbox" id="halo" checked> Light spill on the board</label>
+  <p style="margin-top:12px">Brightness</p>
+  <input type="range" id="bright" min="0.4" max="1.8" step="0.05" value="1.1" style="width:100%;accent-color:#ffd23a">
+  <h2 style="margin-top:16px">Share code</h2>
+  <p>Copy your board as text, or paste a code to load one.</p>
+  <textarea id="code" aria-label="Board code" spellcheck="false"></textarea>
+  <div class="row"><button id="bCopy" style="flex:1">Copy code</button><button id="bLoad" style="flex:1">Load code</button></div>
+  <div class="kbd">Keys: 1–9 colours · P peg · E erase · F fill · I pick colour · M mirror · Ctrl+Z / Ctrl+Y · L lights · Space light show</div>
+</div>
+
+<div id="dock">
+  <div class="grp" id="swatches"></div>
+  <div class="bar">
+  <div class="sep"></div>
+  <div class="grp" id="tools"></div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button id="bMirror" title="Mirror (M)"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span class="lbl" id="mirLbl">Mirror off</span></button>
+    <button id="bUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button id="bRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button id="bClear" title="Knock every peg out"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg><span class="lbl">Clear</span></button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <button id="power" class="on" title="Light box on/off (L)"><svg viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></svg><span class="lbl">Lights</span></button>
+    <select id="fx" aria-label="Light show">
+      <option value="steady">Steady glow</option>
+      <option value="twinkle">Twinkle</option>
+      <option value="chase">Chase</option>
+      <option value="pulse">Breathe</option>
+      <option value="rainbow">Rainbow flow</option>
+      <option value="sparkle">Sparkle</option>
+      <option value="ripple">Ripple</option>
+    </select>
+    <button id="bView" title="Reset view"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+  </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('loading').textContent = 'Could not load the 3D engine. Check your connection and reload.'; throw new Error('no three'); }
+
+// ---------- grid ----------
+const COLS = 41, ROWS = 29, N = COLS * ROWS, RH = Math.sqrt(3) / 2;
+const W = COLS - 1, H = (ROWS - 1) * RH;
+const PAL = [
+  ['Red', '#ff2a3d'], ['Orange', '#ff7a1a'], ['Yellow', '#ffe12e'], ['Green', '#2bff6a'], ['Cyan', '#1fe8ff'],
+  ['Blue', '#2f6bff'], ['Violet', '#9d4dff'], ['Pink', '#ff4fc8'], ['White', '#fff3dc']
+];
+const palC = PAL.map(p => new THREE.Color(p[1]));
+const valid = new Uint8Array(N), cx = new Float32Array(N), cy = new Float32Array(N), spin = new Float32Array(N), phase = new Float32Array(N), freq = new Float32Array(N);
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const i = r * COLS + c, odd = r & 1;
+  valid[i] = odd && c === COLS - 1 ? 0 : 1;
+  cx[i] = c + (odd ? .5 : 0) - (COLS - 1) / 2;
+  cy[i] = ((ROWS - 1) / 2 - r) * RH;
+  spin[i] = Math.random() * Math.PI; phase[i] = Math.random() * 6.28; freq[i] = 1.2 + Math.random() * 2.6;
+}
+let grid = new Uint8Array(N);
+const idx = (r, c) => (r < 0 || r >= ROWS || c < 0 || c >= COLS || !valid[r * COLS + c]) ? -1 : r * COLS + c;
+function neighbours(i) {
+  const r = (i / COLS) | 0, c = i % COLS, o = r & 1 ? 0 : -1;
+  return [idx(r, c - 1), idx(r, c + 1), idx(r - 1, c + o), idx(r - 1, c + o + 1), idx(r + 1, c + o), idx(r + 1, c + o + 1)].filter(j => j >= 0);
+}
+function mirrorH(i) { const r = (i / COLS) | 0, c = i % COLS; return idx(r, (r & 1 ? COLS - 2 : COLS - 1) - c); }
+function mirrorV(i) { const r = (i / COLS) | 0, c = i % COLS; return idx(ROWS - 1 - r, c); }
+function nearest(x, y) {
+  const r0 = Math.round((ROWS - 1) / 2 - y / RH);
+  let best = -1, bd = 0.62 * 0.62;
+  for (let r = r0 - 1; r <= r0 + 1; r++) {
+    const c0 = Math.round(x + (COLS - 1) / 2 - (r & 1 ? .5 : 0));
+    for (let c = c0 - 1; c <= c0 + 1; c++) {
+      const i = idx(r, c); if (i < 0) continue;
+      const d = (cx[i] - x) ** 2 + (cy[i] - y) ** 2;
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  return best;
+}
+
+// ---------- renderer & scene ----------
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const BG = new THREE.Color('#0a0812');
+scene.background = BG;
+scene.fog = new THREE.Fog(BG, 70, 160);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 400);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };
+controls.enablePan = false;
+controls.minDistance = 14; controls.maxDistance = 110;
+controls.maxPolarAngle = Math.PI * 0.53; controls.minPolarAngle = 0.15;
+controls.minAzimuthAngle = -1.25; controls.maxAzimuthAngle = 1.25;
+
+// lights
+const hemi = new THREE.HemisphereLight(0x9a8cff, 0x1a1020, 0.35);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffe8d0, 0.35);
+key.position.set(-30, 50, 40); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+Object.assign(key.shadow.camera, { left: -40, right: 40, top: 40, bottom: -10, near: 1, far: 150 });
+scene.add(key);
+const spill = new THREE.PointLight(0xffffff, 0, 60, 1.6); // coloured spill from the pegs
+scene.add(spill);
+
+// floor
+const floorTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+  g.fillStyle = '#1c1426'; g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 2) { g.fillStyle = `rgba(${40 + Math.random() * 25},${28 + Math.random() * 15},${45 + Math.random() * 20},${0.25 + Math.random() * .3})`; g.fillRect(0, y, 512, 1 + Math.random() * 2); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.anisotropy = 8; return t;
+})();
+const floor = new THREE.Mesh(new THREE.CircleGeometry(160, 64), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75, metalness: 0.0 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// ---------- the light box ----------
+const board = new THREE.Group();
+const TILT = -0.2, PW = W + 3, PH = H + 3, BH = PH / 2 + 1.2;
+board.rotation.x = TILT;
+board.position.set(0, BH * Math.cos(TILT) + 0.35, 0);
+scene.add(board);
+
+function rr(w, h, r) { const s = new THREE.Shape(); const x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; }
+const frameShape = rr(PW + 2.4, PH + 2.4, 1.4);
+frameShape.holes.push(rr(PW, PH, 0.4));
+const frameMat = new THREE.MeshStandardMaterial({ color: 0x3a27b8, roughness: 0.28, metalness: 0.15 });
+const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(frameShape, { depth: 2.2, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.35, bevelSegments: 5, curveSegments: 12 }), frameMat);
+frame.position.z = -1.9; frame.castShadow = true; frame.receiveShadow = true; board.add(frame);
+const back = new THREE.Mesh(new THREE.ShapeGeometry(rr(PW + 2.4, PH + 2.4, 1.4)), new THREE.MeshStandardMaterial({ color: 0x24186e, roughness: 0.5, side: THREE.DoubleSide }));
+back.position.z = -2.26; back.castShadow = true; board.add(back);
+
+// front panel: black sheet with punched holes; empty holes leak a little backlight
+const PX = 40; // texture pixels per grid unit
+const panelMaps = (() => {
+  const w = Math.round(PW * PX), h = Math.round(PH * PX);
+  const a = document.createElement('canvas'); a.width = w; a.height = h; const g = a.getContext('2d');
+  const e = document.createElement('canvas'); e.width = w; e.height = h; const ge = e.getContext('2d');
+  g.fillStyle = '#060507'; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 9000; k++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .025})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  ge.fillStyle = '#000'; ge.fillRect(0, 0, w, h);
+  for (let i = 0; i < N; i++) {
+    if (!valid[i]) continue;
+    const x = (cx[i] + PW / 2) * PX, y = (PH / 2 - cy[i]) * PX;
+    g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 0.2 * PX, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y + 1, 0.2 * PX, 0.2, 2.9); g.stroke();
+    const gr = ge.createRadialGradient(x, y, 0, x, y, 0.17 * PX); gr.addColorStop(0, '#fff2c8'); gr.addColorStop(0.5, '#8a6a3a'); gr.addColorStop(1, '#000');
+    ge.fillStyle = gr; ge.beginPath(); ge.arc(x, y, 0.17 * PX, 0, 7); ge.fill();
+  }
+  const t1 = new THREE.CanvasTexture(a), t2 = new THREE.CanvasTexture(e);
+  t1.anisotropy = t2.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return [t1, t2];
+})();
+const panelMat = new THREE.MeshStandardMaterial({ map: panelMaps[0], emissive: 0xffffff, emissiveMap: panelMaps[1], emissiveIntensity: 0.22, roughness: 0.55, metalness: 0 });
+const panel = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), panelMat);
+panel.receiveShadow = true; board.add(panel);
+
+// power LED and little feet + easel
+const led = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshBasicMaterial({ color: 0x3cff82 }));
+led.position.set(PW / 2 - 0.4, -PH / 2 - 0.65, 0.55); board.add(led);
+const footMat = new THREE.MeshStandardMaterial({ color: 0x1a1240, roughness: 0.6 });
+for (const s of [-1, 1]) {
+  const f = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.2, 5), footMat);
+  f.position.set(s * (PW / 2 - 4), 0.6, 0.2); f.castShadow = true; scene.add(f);
+}
+const easel = new THREE.Mesh(new THREE.BoxGeometry(2.2, BH * 2 * 0.9, 0.6), footMat);
+easel.position.set(0, BH * 0.95, -BH * 0.55); easel.rotation.x = 0.33; easel.castShadow = true; scene.add(easel);
+
+// ---------- pegs ----------
+const pegGeo = (() => {
+  const pts = [[0, -0.5], [0.15, -0.5], [0.15, -0.02], [0.3, 0.0], [0.41, 0.14], [0.44, 0.3], [0.38, 0.44], [0.22, 0.52], [0, 0.54]].map(p => new THREE.Vector2(p[0], p[1]));
+  const g = new THREE.LatheGeometry(pts, 10); g.rotateX(Math.PI / 2); return g.toNonIndexed();
+})();
+pegGeo.computeVertexNormals();
+const glow = { value: 1.0 };
+function pegMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18, metalness: 0, flatShading: true, emissive: 0xffffff });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uGlow = glow;
+    sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader
+      .replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vColor.rgb * uGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= 0.55 + 0.75 * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 1.5);');
+  };
+  return m;
+}
+const pegMat = pegMaterial();
+const pegs = new THREE.InstancedMesh(pegGeo, pegMat, N);
+pegs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+pegs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage);
+pegs.castShadow = false; pegs.frustumCulled = false;
+board.add(pegs);
+
+const haloTex = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
+})();
+const halos = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 }), N);
+halos.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage);
+halos.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+halos.frustumCulled = false; halos.position.z = 0.03; halos.renderOrder = 2;
+board.add(halos);
+
+// falling pegs (world space)
+const MAXF = N;
+const fallers = new THREE.InstancedMesh(pegGeo, pegMaterial(), MAXF);
+fallers.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXF * 3), 3);
+fallers.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+fallers.frustumCulled = false; fallers.castShadow = true; fallers.count = 0;
+scene.add(fallers);
+let falling = [];
+
+// ghost preview
+const ghost = new THREE.Mesh(pegGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }));
+ghost.visible = false; board.add(ghost);
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }));
+ring.visible = false; ring.position.z = 0.05; board.add(ring);
+
+// ---------- post ----------
+const composer = new THREE.EffectComposer(renderer);
+composer.addPass(new THREE.RenderPass(scene, camera));
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.9, 0.5, 0.72);
+composer.addPass(bloom);
+
+// ---------- cell visuals ----------
+const anim = new Map(); // i -> {t0, kind:'in'}
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), zAxis = new THREE.Vector3(0, 0, 1), eul = new THREE.Euler();
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const tmpC = new THREE.Color();
+function placeMatrix(i, z, sc) {
+  q.setFromAxisAngle(zAxis, spin[i]); v3.set(cx[i], cy[i], z); s3.set(sc, sc, sc);
+  m4.compose(v3, q, s3); pegs.setMatrixAt(i, m4);
+  if (sc > 0) { v3.set(cx[i], cy[i], 0); q.identity(); s3.set(1, 1, 1); m4.compose(v3, q, s3); halos.setMatrixAt(i, m4); } else halos.setMatrixAt(i, ZERO);
+}
+function refreshCell(i) {
+  if (grid[i]) { placeMatrix(i, 0, 1); } else { pegs.setMatrixAt(i, ZERO); halos.setMatrixAt(i, ZERO); }
+  colourCell(i, 1);
+}
+function colourCell(i, k) {
+  const v = grid[i]; if (!v) { pegs.setColorAt(i, tmpC.setRGB(0, 0, 0)); halos.setColorAt(i, tmpC); return; }
+  tmpC.copy(palC[v - 1]).multiplyScalar(k); pegs.setColorAt(i, tmpC);
+  halos.setColorAt(i, tmpC.multiplyScalar(0.4));
+}
+function refreshAll() { for (let i = 0; i < N; i++) refreshCell(i); dirty(); }
+function dirty() { pegs.instanceMatrix.needsUpdate = true; pegs.instanceColor.needsUpdate = true; halos.instanceMatrix.needsUpdate = true; halos.instanceColor.needsUpdate = true; }
+for (let i = 0; i < N; i++) { pegs.setMatrixAt(i, ZERO); halos.setMatrixAt(i, ZERO); pegs.setColorAt(i, tmpC.setRGB(0, 0, 0)); halos.setColorAt(i, tmpC); }
+
+// ---------- sound ----------
+let ac = null, sndOn = true;
+function audio() { if (!ac && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null; if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = false; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+let noiseBuf = null;
+function click(pitch = 1, when = 0, vol = 0.35) {
+  if (!sndOn) return; const a = audio(); if (!a) return;
+  if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 0.05, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.exp(-k / (a.sampleRate * 0.006)); }
+  const t = a.currentTime + when;
+  const n = a.createBufferSource(); n.buffer = noiseBuf; n.playbackRate.value = 0.8 + pitch * 0.4;
+  const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400 * pitch; bp.Q.value = 1.2;
+  const g = a.createGain(); g.gain.value = vol;
+  n.connect(bp).connect(g).connect(a.destination); n.start(t);
+  const o = a.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(520 * pitch, t); o.frequency.exponentialRampToValueAtTime(260 * pitch, t + 0.06);
+  const og = a.createGain(); og.gain.setValueAtTime(vol * 0.25, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+  o.connect(og).connect(a.destination); o.start(t); o.stop(t + 0.1);
+}
+function hum(on) {
+  if (!sndOn) return; const a = audio(); if (!a) return; const t = a.currentTime;
+  const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = on ? 60 : 50;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
+  const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + (on ? 0.5 : 0.25));
+  o.connect(lp).connect(g).connect(a.destination); o.start(t); o.stop(t + 0.6);
+  click(0.5, 0, 0.5);
+}
+const pitchOf = v => [1, 1.12, 1.26, 1.33, 1.5, 1.68, 1.89, 2, 2.24][v - 1] || 1;
+
+// ---------- state & history ----------
+let colour = 1, tool = 'peg', mirror = 0; // 0 off, 1 left-right, 2 four-way
+const undoS = [], redoS = [];
+function snapshot() { undoS.push(grid.slice()); if (undoS.length > 150) undoS.shift(); redoS.length = 0; updUndo(); }
+function restore(g, animate) {
+  const old = grid; grid = g;
+  for (let i = 0; i < N; i++) if (old[i] !== grid[i]) {
+    if (old[i] && !grid[i]) dropPeg(i, old[i]);
+    refreshCell(i);
+    if (grid[i] && !old[i] && animate) anim.set(i, { t0: now() });
+  }
+  dirty(); updCount(); save();
+}
+function updUndo() { $('bUndo').disabled = !undoS.length; $('bRedo').disabled = !redoS.length; $('bUndo').style.opacity = undoS.length ? 1 : .4; $('bRedo').style.opacity = redoS.length ? 1 : .4; }
+function undo() { if (!undoS.length) return; redoS.push(grid.slice()); restore(undoS.pop(), true); updUndo(); click(0.7); }
+function redo() { if (!redoS.length) return; undoS.push(grid.slice()); restore(redoS.pop(), true); updUndo(); click(0.9); }
+function updCount() { let n = 0; for (let i = 0; i < N; i++) if (grid[i]) n++; $('count').textContent = n + (n === 1 ? ' peg' : ' pegs') + ' glowing'; avgDirty = true; }
+const now = () => performance.now();
+
+// ---------- painting ----------
+function targets(i) {
+  const s = new Set([i]);
+  if (mirror >= 1) { const h = mirrorH(i); if (h >= 0) s.add(h); }
+  if (mirror === 2) { for (const j of [...s]) { const v = mirrorV(j); if (v >= 0) s.add(v); } }
+  return s;
+}
+function setCell(i, v, delay = 0, sound = true) {
+  if (i < 0 || grid[i] === v) return false;
+  const old = grid[i];
+  if (old && v !== old) dropPeg(i, old);
+  grid[i] = v; refreshCell(i);
+  if (v) { anim.set(i, { t0: now() + delay }); if (sound) click(pitchOf(v)); }
+  else if (sound) click(0.6, 0, 0.25);
+  return true;
+}
+function apply(i) {
+  let ch = false;
+  for (const j of targets(i)) {
+    if (tool === 'peg') ch = setCell(j, colour, 0, j === i) || ch;
+    else if (tool === 'erase') ch = setCell(j, 0, 0, j === i) || ch;
+  }
+  if (ch) { dirty(); updCount(); }
+}
+function flood(i) {
+  const target = grid[i], v = colour; if (target === v) return;
+  snapshot();
+  const seen = new Uint8Array(N); let front = [i]; seen[i] = 1; let wave = 0, n = 0;
+  while (front.length) {
+    const next = [];
+    for (const j of front) {
+      for (const t of targets(j)) { if (grid[t] === target) { setCell(t, v, wave * 22, false); n++; } }
+      for (const k of neighbours(j)) if (!seen[k] && grid[k] === target) { seen[k] = 1; next.push(k); }
+    }
+    if (front.length) click(pitchOf(v) * (1 + wave * 0.01), wave * 0.022, 0.15);
+    front = next; wave++; if (wave > 60) wave = 60;
+  }
+  dirty(); updCount(); save();
+}
+function pick(i) { if (grid[i]) { setColour(grid[i]); setTool('peg'); toast('Picked ' + PAL[grid[i] - 1][0].toLowerCase()); } }
+
+// pointer handling
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const pointers = new Map(); let stroking = false, last = null, hover = -1, strokeChanged = false;
+function cellAt(e) {
+  const rc = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(panel)[0]; if (!hit) return null;
+  const p = board.worldToLocal(hit.point.clone());
+  return p;
+}
+const cv = renderer.domElement;
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', e => {
+  pointers.set(e.pointerId, e);
+  const hp = $('help'); if (hp) hp.remove();
+  audio();
+  closePanels();
+  if (pointers.size > 1) { if (stroking && strokeChanged) { /* keep */ } stroking = false; return; }
+  if (e.button !== 0) return;
+  const p = cellAt(e); if (!p) return;
+  const i = nearest(p.x, p.y);
+  if (e.altKey || tool === 'pick') { if (i >= 0) pick(i); return; }
+  if (tool === 'fill') { if (i >= 0) flood(i); return; }
+  snapshot(); strokeChanged = false;
+  stroking = true; last = p;
+  if (i >= 0) { const before = grid.slice(); apply(i); strokeChanged = !eq(before, grid); }
+});
+const eq = (a, b) => { for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) return false; return true; };
+cv.addEventListener('pointermove', e => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, e);
+  const p = cellAt(e);
+  hover = p ? nearest(p.x, p.y) : -1;
+  if (stroking && p && pointers.size === 1) {
+    const d = Math.hypot(p.x - last.x, p.y - last.y), steps = Math.ceil(d / 0.35);
+    for (let k = 1; k <= steps; k++) { const j = nearest(last.x + (p.x - last.x) * k / steps, last.y + (p.y - last.y) * k / steps); if (j >= 0) apply(j); }
+    last = p; strokeChanged = true;
+  }
+});
+function endStroke(e) {
+  pointers.delete(e.pointerId);
+  if (stroking) { stroking = false; if (undoS.length && eq(undoS[undoS.length - 1], grid)) { undoS.pop(); updUndo(); } save(); }
+}
+cv.addEventListener('pointerup', endStroke); cv.addEventListener('pointercancel', endStroke);
+cv.addEventListener('pointerleave', e => { hover = -1; if (e.pointerType === 'mouse') endStroke(e); });
+
+// ---------- falling pegs ----------
+const tmpM = new THREE.Matrix4();
+function dropPeg(i, v, delay = 0, push = 1) {
+  if (falling.length >= MAXF) return;
+  v3.set(cx[i], cy[i], 0.1); board.localToWorld(v3);
+  const out = new THREE.Vector3(0, 0, 1).applyQuaternion(board.quaternion);
+  falling.push({
+    p: v3.clone(), v: out.multiplyScalar((3 + Math.random() * 5) * push).add(new THREE.Vector3((Math.random() - .5) * 6 * push, (Math.random() * 4) * push, 0)),
+    q: board.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(zAxis, spin[i])),
+    w: new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(), ws: 4 + Math.random() * 10,
+    c: palC[v - 1].clone(), t: -delay, bounces: 0
+  });
+}
+function stepFalling(dt) {
+  if (!falling.length) { fallers.count = 0; return; }
+  const dq = new THREE.Quaternion();
+  let n = 0;
+  falling = falling.filter(f => f.t < 6);
+  for (const f of falling) {
+    f.t += dt;
+    if (f.t > 0) {
+      f.v.y -= 38 * dt; f.p.addScaledVector(f.v, dt);
+      dq.setFromAxisAngle(f.w, f.ws * dt); f.q.premultiply(dq);
+      if (f.p.y < 0.42) {
+        f.p.y = 0.42;
+        if (f.v.y < -2) { f.v.y *= -0.38; f.v.x *= 0.7; f.v.z *= 0.7; f.ws *= 0.6; if (f.bounces++ < 2 && Math.random() < 0.25) click(0.8 + Math.random() * .6, 0, 0.12); }
+        else { f.v.y = 0; f.v.x *= 0.9; f.v.z *= 0.9; f.ws *= 0.85; }
+      }
+    }
+    const fade = f.t > 4.5 ? Math.max(0, 1 - (f.t - 4.5) / 1.5) : 1;
+    s3.setScalar(f.t > 0 ? fade : 0);
+    tmpM.compose(f.p, f.q, s3); fallers.setMatrixAt(n, tmpM);
+    fallers.setColorAt(n, tmpC.copy(f.c).multiplyScalar(0.55 * fade));
+    n++;
+  }
+  fallers.count = n; fallers.instanceMatrix.needsUpdate = true; fallers.instanceColor.needsUpdate = true;
+}
+function knockOut() {
+  let any = false; snapshot();
+  for (let i = 0; i < N; i++) if (grid[i]) {
+    any = true;
+    const d = Math.random() * 0.5 + (1 - (cy[i] + H / 2) / H) * 0.0;
+    dropPeg(i, grid[i], d + (cy[i] + H / 2) / H * 0.35, 1);
+    grid[i] = 0; refreshCell(i);
+  }
+  if (!any) { undoS.pop(); updUndo(); return; }
+  for (let k = 0; k < 14; k++) click(0.6 + Math.random(), 0.05 + Math.random() * 0.8, 0.18);
+  shake = 0.6; dirty(); updCount(); save();
+}
+let shake = 0;
+
+// ---------- pictures ----------
+function nx(i) { return cx[i] / (W / 2); } // -1..1
+function ny(i) { return cy[i] / (H / 2); }
+const C = { r: 1, o: 2, y: 3, g: 4, c: 5, b: 6, v: 7, p: 8, w: 9 };
+function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const pictures = [
+  { name: 'Heart', g: 'radial-gradient(#ff4fc8,#ff2a3d)', f: i => { const x = cx[i] / 11, y = (cy[i] + 1.2) / 11; const k = (x * x + y * y - 1) ** 3 - x * x * y ** 3; if (k <= 0) return k > -0.06 ? C.p : C.r; const x2 = cx[i] / 13, y2 = (cy[i] + 1.4) / 13; const k2 = (x2 * x2 + y2 * y2 - 1) ** 3 - x2 * x2 * y2 ** 3; return k2 <= 0 && (((i / COLS) | 0) + i) % 2 ? C.w : 0; } },
+  { name: 'Rainbow', g: 'conic-gradient(#ff2a3d,#ff7a1a,#ffe12e,#2bff6a,#2f6bff,#9d4dff,#ff2a3d)', f: i => { const d = Math.hypot(cx[i], cy[i] + 10); if (cy[i] < -10) return 0; const band = Math.floor((d - 6) / 1.75); if (band >= 0 && band < 7) return [C.v, C.b, C.c, C.g, C.y, C.o, C.r][band]; for (const [a, b] of [[-14, -9], [14, -9]]) { if (((cx[i] - a) / 1.6) ** 2 + ((cy[i] - b) / 1.1) ** 2 < 4 || ((cx[i] - a - Math.sign(a) * 2.5) / 1.2) ** 2 + ((cy[i] - b - 1.5) / 1) ** 2 < 3) return C.w; } return 0; } },
+  { name: 'Sunburst', g: 'radial-gradient(#ffe12e 30%,#ff7a1a)', f: i => { const d = Math.hypot(cx[i], cy[i]), a = Math.atan2(cy[i], cx[i]); if (d < 4) return C.y; if (d < 5) return C.o; if (d < 13 && Math.cos(a * 12) > 0.35 - d * 0.02) return d < 9 ? C.y : C.o; if (d > 13.5 && d < 14.5) return C.r; return 0; } },
+  { name: 'Flower', g: 'radial-gradient(#ffe12e 25%,#ff4fc8 30%)', f: i => { const x = cx[i], y = cy[i] - 3, d = Math.hypot(x, y), a = Math.atan2(y, x); if (d < 2.2) return C.y; if (d < 2.9) return C.o; if (d < 7.5 * Math.abs(Math.cos(a * 2.5)) + 2) return d > 5.6 ? C.v : C.p; if (Math.abs(x + Math.sin(cy[i] * 0.25) * 0.6) < 0.6 && cy[i] < -3) return C.g; const lx = x - 2.6, ly = cy[i] + 7.5; if (lx * lx / 7 + (ly - lx * 0.6) ** 2 / 1.2 < 1) return C.g; const rx = x + 2.6, ry = cy[i] + 9; if (rx * rx / 7 + (ry + rx * 0.6) ** 2 / 1.2 < 1) return C.g; return cy[i] < -10.5 ? C.g : 0; } },
+  { name: 'Galaxy', g: 'radial-gradient(#fff3dc 10%,#9d4dff 50%,#2f6bff)', f: i => { const x = cx[i], y = cy[i] * 1.35, d = Math.hypot(x, y), a = Math.atan2(y, x); if (d < 2) return C.w; const arm = Math.sin(2 * a - d * 0.55); if (d < 17 && arm > 0.55 - d * 0.01) return d < 6 ? C.p : d < 11 ? C.v : C.b; return (Math.sin(i * 91.7) * 43758.5 % 1 + 1) % 1 < 0.025 ? C.w : 0; } },
+  { name: 'Fireworks', g: 'radial-gradient(#fff3dc 10%,#1fe8ff 40%,#ff4fc8)', f: (() => { const B = [[-11, 4, 7, C.p], [9, 6, 6.5, C.c], [0, -3, 5.5, C.y], [-5, 9, 3.5, C.g], [14, -5, 4, C.o]]; return i => { for (const [x0, y0, R, c] of B) { const dx = cx[i] - x0, dy = cy[i] - y0, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx); if (d < 0.8) return C.w; if (d < R && Math.cos(a * 8) > 0.82 - (d / R) * 0.05 * 0) return d > R - 1.4 ? C.w : c; } return cy[i] < -11 && (i % 3 === 0) ? C.b : 0; }; })() },
+  { name: 'Ocean', g: 'linear-gradient(#1fe8ff,#2f6bff,#9d4dff)', f: i => { const y = cy[i], w = Math.sin(cx[i] * 0.42) * 1.4; if (y > 7) { if (Math.hypot(cx[i] - 12, y - 9) < 2.6) return C.y; return 0; } if (y > 4.5 + w) return 0; if (y > 3.3 + w) return C.w; if (y > -1 + Math.sin(cx[i] * 0.35 + 2) * 1.2) return C.c; if (y > -6 + Math.sin(cx[i] * 0.3 + 4)) return C.b; return C.v; } },
+  { name: 'Target', g: 'repeating-radial-gradient(#ff2a3d 0 3px,#fff3dc 3px 6px)', f: i => { const d = Math.hypot(cx[i], cy[i]); if (d > 12.8) return 0; return [C.r, C.o, C.y, C.g, C.c, C.b, C.v, C.p][Math.floor(d / 1.6) % 8]; } },
+  { name: 'Mosaic', g: 'linear-gradient(45deg,#2bff6a,#1fe8ff,#9d4dff)', f: i => { const r = (i / COLS) | 0, c = i % COLS; const a = Math.floor((c + r * 0.5) / 4), b = Math.floor(r / 4); return [C.g, C.c, C.b, C.v, C.p, C.y][(a * 3 + b * 5) % 6 + 0] * ((c + r) % 4 !== 0 ? 1 : 0) || C.w; } },
+  { name: 'Confetti', g: 'radial-gradient(circle at 30% 30%,#ffe12e,#ff4fc8 40%,#2bff6a)', f: (() => { let R; return i => { if (i === 0) R = rnd(Date.now() % 100000 + 7); return R() < 0.33 ? 1 + Math.floor(R() * 9) : 0; }; })() }
+];
+function loadPicture(p) {
+  snapshot();
+  const order = [];
+  for (let i = 0; i < N; i++) if (valid[i]) {
+    const v = p.f(i) || 0;
+    if (grid[i] && grid[i] !== v) { if (v === 0) { dropPeg(i, grid[i], Math.random() * 0.25, 0.5); } }
+    if (grid[i] !== v) order.push([i, v, Math.hypot(cx[i], cy[i])]);
+  }
+  order.sort((a, b) => a[2] - b[2]);
+  let k = 0;
+  for (const [i, v, d] of order) {
+    const old = grid[i]; grid[i] = v; refreshCell(i);
+    if (v) { const delay = d * 45 + Math.random() * 60; anim.set(i, { t0: now() + delay }); if (k++ % 9 === 0) click(pitchOf(v), delay / 1000, 0.14); }
+  }
+  dirty(); updCount(); save(); closePanels();
+}
+// 5x7 font, columns, bit 0 = top
+const FONT = {
+  A: [0x7E, 0x11, 0x11, 0x11, 0x7E], B: [0x7F, 0x49, 0x49, 0x49, 0x36], C: [0x3E, 0x41, 0x41, 0x41, 0x22], D: [0x7F, 0x41, 0x41, 0x22, 0x1C], E: [0x7F, 0x49, 0x49, 0x49, 0x41], F: [0x7F, 0x09, 0x09, 0x09, 0x01], G: [0x3E, 0x41, 0x49, 0x49, 0x7A], H: [0x7F, 0x08, 0x08, 0x08, 0x7F], I: [0x00, 0x41, 0x7F, 0x41, 0x00], J: [0x20, 0x40, 0x41, 0x3F, 0x01], K: [0x7F, 0x08, 0x14, 0x22, 0x41], L: [0x7F, 0x40, 0x40, 0x40, 0x40], M: [0x7F, 0x02, 0x0C, 0x02, 0x7F],
+  N: [0x7F, 0x04, 0x08, 0x10, 0x7F], O: [0x3E, 0x41, 0x41, 0x41, 0x3E], P: [0x7F, 0x09, 0x09, 0x09, 0x06], Q: [0x3E, 0x41, 0x51, 0x21, 0x5E], R: [0x7F, 0x09, 0x19, 0x29, 0x46], S: [0x46, 0x49, 0x49, 0x49, 0x31], T: [0x01, 0x01, 0x7F, 0x01, 0x01], U: [0x3F, 0x40, 0x40, 0x40, 0x3F], V: [0x1F, 0x20, 0x40, 0x20, 0x1F], W: [0x3F, 0x40, 0x38, 0x40, 0x3F], X: [0x63, 0x14, 0x08, 0x14, 0x63], Y: [0x07, 0x08, 0x70, 0x08, 0x07], Z: [0x61, 0x51, 0x49, 0x45, 0x43],
+  0: [0x3E, 0x51, 0x49, 0x45, 0x3E], 1: [0x00, 0x42, 0x7F, 0x40, 0x00], 2: [0x42, 0x61, 0x51, 0x49, 0x46], 3: [0x21, 0x41, 0x45, 0x4B, 0x31], 4: [0x18, 0x14, 0x12, 0x7F, 0x10], 5: [0x27, 0x45, 0x45, 0x45, 0x39], 6: [0x3C, 0x4A, 0x49, 0x49, 0x30], 7: [0x01, 0x71, 0x09, 0x05, 0x03], 8: [0x36, 0x49, 0x49, 0x49, 0x36], 9: [0x06, 0x49, 0x49, 0x29, 0x1E],
+  '!': [0x00, 0x00, 0x5F, 0x00, 0x00], '?': [0x02, 0x01, 0x51, 0x09, 0x06], '<': [0x0C, 0x1E, 0x3C, 0x1E, 0x0C], '.': [0x00, 0x60, 0x60, 0x00, 0x00], '-': [0x08, 0x08, 0x08, 0x08, 0x08], ' ': [0, 0, 0, 0, 0]
+};
+function stampText(str, rainbow) {
+  str = str.toUpperCase().replace(/♥|❤/g, '<');
+  const words = str.split(/\s+/).filter(Boolean); if (!words.length) return;
+  const maxC = Math.floor((COLS + 1) / 6), lines = [];
+  let cur = '';
+  for (const w0 of words) { let w = w0; while (w.length > maxC) { if (cur) { lines.push(cur); cur = ''; } lines.push(w.slice(0, maxC)); w = w.slice(maxC); } if (!w) continue; if (!cur) cur = w; else if ((cur + ' ' + w).length <= maxC) cur += ' ' + w; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur);
+  const L = lines.slice(0, 3), totalH = L.length * 7 + (L.length - 1) * 2, r0 = Math.floor((ROWS - totalH) / 2);
+  snapshot();
+  let n = 0, li = 0;
+  for (const line of L) {
+    const wpx = line.length * 6 - 1, c0 = Math.floor((COLS - wpx) / 2), rr0 = r0 + li * 9;
+    [...line].forEach((ch, k) => {
+      const g = FONT[ch] || FONT['?']; const col = rainbow ? ((n++) % 9) + 1 : colour;
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 7; y++) if (g[x] >> y & 1) {
+        const r = rr0 + y, c = c0 + k * 6 + x, i = idx(r, c);
+        if (i >= 0 && grid[i] !== col) { if (grid[i]) dropPeg(i, grid[i]); grid[i] = col; refreshCell(i); const delay = (k * 6 + x) * 30 + li * 400 + y * 8; anim.set(i, { t0: now() + delay }); if (y === 3) click(pitchOf(col), delay / 1000, 0.15); }
+      }
+      if (ch === ' ') n--;
+    });
+    li++;
+  }
+  dirty(); updCount(); save(); closePanels();
+}
+
+// ---------- save / load ----------
+const KEY = 'glowpegs.v1';
+function encode() { let s = '', run = 0, prev = -1; const out = []; for (let i = 0; i < N; i++) { const v = grid[i]; if (v === prev && run < 61) run++; else { if (prev >= 0) out.push(prev + (run > 1 ? '*' + run : '')); prev = v; run = 1; } } out.push(prev + (run > 1 ? '*' + run : '')); return 'GP1:' + out.join(','); }
+function decode(s) { s = (s || '').trim(); if (!s.startsWith('GP1:')) return null; const g = new Uint8Array(N); let i = 0; for (const t of s.slice(4).split(',')) { const [v, n] = t.split('*'); const val = +v, cnt = n ? +n : 1; if (!(val >= 0 && val <= 9) || !(cnt >= 1)) return null; for (let k = 0; k < cnt && i < N; k++) g[i++] = valid[i - 1] ? val : 0; } return g; }
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, encode()); } catch (e) { } }, 300); }
+
+// ---------- UI ----------
+const sw = $('swatches');
+sw.innerHTML = PAL.map((p, k) => `<button class="sw" style="--c:${p[1]}" data-v="${k + 1}" title="${p[0]} (${k + 1})" aria-label="${p[0]}"><small>${k + 1}</small></button>`).join('');
+sw.addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) { setColour(+b.dataset.v); if (tool !== 'peg' && tool !== 'fill') setTool('peg'); click(pitchOf(+b.dataset.v), 0, 0.2); } });
+function setColour(v) { colour = v; for (const b of sw.children) b.classList.toggle('on', +b.dataset.v === v); ghost.material.color.copy(palC[v - 1]); }
+const TOOLS = [
+  ['peg', 'Peg', 'P', '<circle cx="12" cy="9" r="6"/><path d="M10 15v6h4v-6"/>'],
+  ['erase', 'Erase', 'E', '<path d="M20 20H8l-5-5 10-10 8 8-6 6"/><path d="M7 11l7 7"/>'],
+  ['fill', 'Fill', 'F', '<path d="M5 12l7-7 7 7-7 7z"/><path d="M19 15s2 2.5 2 4a2 2 0 0 1-4 0c0-1.5 2-4 2-4z"/>'],
+  ['pick', 'Pick', 'I', '<path d="M14 4l6 6-9 9H5v-6z"/><path d="M11 7l6 6"/>']
+];
+$('tools').innerHTML = TOOLS.map(t => `<button data-t="${t[0]}" title="${t[1]} (${t[2]})"><svg viewBox="0 0 24 24">${t[3]}</svg><span class="lbl">${t[1]}</span></button>`).join('');
+$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.t); });
+function setTool(t) { tool = t; for (const b of $('tools').children) b.classList.toggle('on', b.dataset.t === t); }
+const MIR = ['Mirror off', 'Mirror ↔', 'Mirror ✣'];
+function setMirror(m) { mirror = m; $('mirLbl').textContent = MIR[m]; $('bMirror').classList.toggle('on', m > 0); $('bMirror').title = MIR[m] + ' (M)'; }
+$('bMirror').onclick = () => { setMirror((mirror + 1) % 3); toast(MIR[mirror]); };
+$('bUndo').onclick = undo; $('bRedo').onclick = redo;
+$('bClear').onclick = knockOut;
+let power = true, powerT = 0;
+function setPower(on) { power = on; powerT = now(); $('power').classList.toggle('on', on); hum(on); }
+$('power').onclick = () => setPower(!power);
+let fx = 'steady';
+$('fx').onchange = e => { fx = e.target.value; };
+$('bView').onclick = () => fitView(true);
+const panels = { bPat: $('pPat'), bMore: $('pMore') };
+function closePanels() { for (const p of Object.values(panels)) p.classList.remove('open'); }
+for (const [b, p] of Object.entries(panels)) $(b).onclick = e => { e.stopPropagation(); const o = !p.classList.contains('open'); closePanels(); p.classList.toggle('open', o); if (o && b === 'bMore') $('code').value = encode(); };
+$('pats').innerHTML = pictures.map((p, k) => `<button data-k="${k}"><i style="--g:${p.g}"></i>${p.name}</button>`).join('');
+$('pats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadPicture(pictures[+b.dataset.k]); });
+$('bTxt').onclick = () => stampText($('txt').value, $('rainbowTxt').checked);
+$('txt').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('bTxt').click(); });
+$('snd').onchange = e => { sndOn = e.target.checked; };
+$('halo').onchange = e => { halos.visible = e.target.checked; };
+let brightness = 1.1; $('bright').oninput = e => { brightness = +e.target.value; };
+$('bCopy').onclick = async () => { const s = encode(); $('code').value = s; try { await navigator.clipboard.writeText(s); toast('Board code copied'); } catch (e) { $('code').select(); toast('Select the code and copy it'); } };
+$('bLoad').onclick = () => { const g = decode($('code').value); if (!g) { toast('That code does not look right'); return; } snapshot(); restore(g, true); closePanels(); toast('Board loaded'); };
+$('code').addEventListener('keydown', e => e.stopPropagation());
+let toastT = 0;
+function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1400); }
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k >= '1' && k <= '9') { setColour(+k); if (tool === 'erase' || tool === 'pick') setTool('peg'); }
+  else if (k === 'p') setTool('peg'); else if (k === 'e') setTool('erase'); else if (k === 'f') setTool('fill'); else if (k === 'i') setTool('pick');
+  else if (k === 'm') $('bMirror').click(); else if (k === 'l') setPower(!power);
+  else if (k === ' ') { e.preventDefault(); const s = $('fx'); s.selectedIndex = (s.selectedIndex + 1) % s.options.length; fx = s.value; toast(s.options[s.selectedIndex].text); }
+  else if (k === 'escape') closePanels();
+});
+
+// ---------- view ----------
+const target = new THREE.Vector3();
+let shiftY = 0;
+function fitView(animate) {
+  const w = innerWidth, h = innerHeight, fov = camera.fov * Math.PI / 180;
+  const dockH = $('dock').getBoundingClientRect().height + 24, topH = w < 700 ? 64 : 70;
+  shiftY = Math.max(0, (dockH - topH) / 2);
+  applyOffset();
+  const fullH = h + 2 * shiftY, usable = Math.max(120, h - dockH - topH) / fullH, a = w / fullH;
+  const needH = PH + 3, needW = PW + 3;
+  const t = Math.tan(fov / 2);
+  const dist = Math.max(needH / 2 / t / usable, needW / 2 / t / a / 0.96) + 3;
+  target.copy(board.position);
+  const pos = new THREE.Vector3(Math.sin(-0.18) * dist, board.position.y + dist * 0.16, Math.cos(0.18) * dist);
+  if (animate) { viewAnim = { from: camera.position.clone(), to: pos, tf: controls.target.clone(), tt: target.clone(), t0: now() }; }
+  else { camera.position.copy(pos); controls.target.copy(target); }
+  controls.maxDistance = Math.max(110, dist * 1.8);
+  scene.fog.near = dist + 30; scene.fog.far = dist + 150; camera.far = dist + 300; applyOffset();
+}
+function applyOffset() { const w = innerWidth, h = innerHeight; camera.aspect = w / (h + 2 * shiftY); camera.setViewOffset(w, h + 2 * shiftY, 0, 2 * shiftY, w, h); camera.updateProjectionMatrix(); }
+let viewAnim = null;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); composer.setSize(w, h); applyOffset();
+}
+let lastW = innerWidth;
+addEventListener('resize', () => { resize(); if (innerWidth !== lastW) { lastW = innerWidth; fitView(false); } });
+resize(); fitView(false);
+
+// ---------- loop ----------
+let avgDirty = true, lastT = now();
+const avg = new THREE.Color();
+function computeAvg() { let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < N; i++) if (grid[i]) { const c = palC[grid[i] - 1]; r += c.r; g += c.g; b += c.b; n++; } avg.setRGB(n ? r / n : 1, n ? g / n : 1, n ? b / n : 1); avgCount = n; avgDirty = false; }
+let avgCount = 0, intro = true;
+const easeOutBack = t => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2; };
+function frame_(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  // power ramp with a little flicker on start
+  const pt = (t - powerT) / 1000;
+  let lvl;
+  if (power) { lvl = Math.min(1, pt / 0.7); if (pt < 0.45) lvl *= (Math.random() < 0.35 ? 0.15 : 1); }
+  else lvl = Math.max(0, 1 - pt / 0.35);
+  glow.value = (0.05 + lvl * 0.9) * brightness;
+  panelMat.emissiveIntensity = 0.24 * lvl * brightness;
+  halos.material.opacity = 0.45 * lvl * Math.min(1.3, brightness);
+  bloom.strength = 0.2 + 0.75 * lvl;
+  hemi.intensity = 0.35 + (1 - lvl) * 0.45; key.intensity = 0.3 + (1 - lvl) * 0.5;
+  led.material.color.set(power ? 0x3cff82 : 0xff3344);
+  if (avgDirty) computeAvg();
+  spill.color.copy(avg); spill.intensity = lvl * brightness * Math.min(2.2, 0.3 + avgCount / 160);
+  v3.set(0, 3, 10); spill.position.copy(board.localToWorld(v3));
+
+  // insertion animations
+  let changed = false;
+  for (const [i, a] of anim) {
+    const e = (t - a.t0) / 190;
+    if (!grid[i]) { anim.delete(i); continue; }
+    if (e < 0) { pegs.setMatrixAt(i, ZERO); halos.setMatrixAt(i, ZERO); changed = true; continue; }
+    if (e >= 1) { placeMatrix(i, 0, 1); anim.delete(i); changed = true; continue; }
+    const z = (1 - easeOutBack(e)) * 1.8; placeMatrix(i, z, 1 + (1 - e) * 0.15); changed = true;
+  }
+  // light shows
+  const s = t / 1000;
+  if (fx !== 'steady' || changed) {
+    for (let i = 0; i < N; i++) {
+      if (!grid[i]) continue;
+      let k = 1;
+      if (fx === 'twinkle') k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(s * freq[i] + phase[i]));
+      else if (fx === 'chase') k = 0.2 + 0.95 * Math.max(0, Math.sin(cx[i] * 0.35 - s * 5)) ** 3;
+      else if (fx === 'pulse') k = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s * 2.2));
+      else if (fx === 'ripple') k = 0.25 + 0.9 * Math.max(0, Math.sin(Math.hypot(cx[i], cy[i]) * 0.55 - s * 5)) ** 2;
+      if (fx === 'rainbow') { tmpC.setHSL(((cx[i] * 0.02 + cy[i] * 0.012 - s * 0.25) % 1 + 1) % 1, 1, 0.55); pegs.setColorAt(i, tmpC); halos.setColorAt(i, tmpC.multiplyScalar(0.5)); continue; }
+      if (fx === 'sparkle') { const z = Math.sin(s * 3 + phase[i] * 40) ; k = z > 0.985 ? 2.2 : 0.75; if (z > 0.985) { pegs.setColorAt(i, tmpC.setRGB(2, 2, 2)); halos.setColorAt(i, tmpC.setRGB(.9, .9, .9)); continue; } }
+      colourCell(i, k);
+    }
+    changed = true;
+  }
+  if (changed) dirty();
+  stepFalling(dt);
+
+  // hover ghost
+  const showGhost = hover >= 0 && !stroking && (tool === 'peg' || tool === 'fill') && matchMedia('(hover:hover)').matches;
+  ghost.visible = showGhost && tool === 'peg' && grid[hover] !== colour;
+  ring.visible = hover >= 0 && matchMedia('(hover:hover)').matches;
+  if (hover >= 0) {
+    ghost.position.set(cx[hover], cy[hover], 0.9); ghost.rotation.z = spin[hover];
+    ring.position.set(cx[hover], cy[hover], 0.06);
+    ring.material.color.set(tool === 'erase' ? 0xff5566 : tool === 'pick' ? 0xffffff : PAL[colour - 1][1]);
+  }
+  // board shake on clear
+  if (shake > 0) { shake = Math.max(0, shake - dt); board.rotation.z = Math.sin(t * 0.06) * shake * 0.03; board.position.x = Math.sin(t * 0.05) * shake * 0.4; } else { board.rotation.z = 0; board.position.x = 0; }
+
+  if (viewAnim) {
+    const e = Math.min(1, (t - viewAnim.t0) / 900), k = 1 - (1 - e) ** 3;
+    camera.position.lerpVectors(viewAnim.from, viewAnim.to, k); controls.target.lerpVectors(viewAnim.tf, viewAnim.tt, k);
+    if (e >= 1) viewAnim = null;
+  }
+  controls.update();
+  composer.render();
+  requestAnimationFrame(frame_);
+}
+
+// ---------- start ----------
+setColour(1); setTool('peg'); setMirror(0); updUndo();
+let saved = null; try { saved = decode(localStorage.getItem(KEY)); } catch (e) { }
+const startView = new THREE.Vector3().copy(camera.position);
+camera.position.add(new THREE.Vector3(18, 10, 30));
+viewAnim = { from: camera.position.clone(), to: startView, tf: controls.target.clone(), tt: controls.target.clone(), t0: now() + 200 };
+requestAnimationFrame(t => { lastT = t; frame_(t); });
+$('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700);
+setTimeout(() => {
+  if (saved && saved.some(v => v)) { restore(saved, true); for (const [i, a] of anim) a.t0 += Math.hypot(cx[i], cy[i]) * 30; }
+  else { stampText('HELLO GLOW', true); undoS.length = 0; updUndo(); }
+}, 500);
+}
+</script>
+</body>
+</html>
