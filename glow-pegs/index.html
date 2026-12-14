@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glow Pegs 3D</title>
-<meta name="claude:search" content="A 3D glowing peg light board toy: push translucent colored pegs into a backlit black board and watch them glow. Paint, erase, flood fill, mirror, stamp text, load procedural pictures and run light shows like twinkle, chase and rainbow. Looks like a classic light-up peg art toy in a dark room, rendered in 3D with bloom.">
+<meta name="claude:search" content="A 3D glowing peg light board toy: push translucent colored pegs into a backlit black board and watch them glow. Paint, erase, flood fill, mirror, stamp or scroll text, load procedural pictures and run light shows like twinkle, chase and rainbow. Looks like a classic light-up peg art toy in a dark room, rendered in 3D with bloom.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#f4efff;--dim:#a89fc4;--glass:rgba(22,16,40,.78);--line:rgba(255,255,255,.1);--acc:#ffd23a}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#07060b;color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 #stage{position:fixed;inset:0;touch-action:none}
 canvas{display:block;outline:none}
@@ -64,6 +65,7 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc)}
 <div id="top">
   <div><h1>Glow Pegs 3D</h1><div id="count">0 pegs</div></div>
   <div class="sp"></div>
+  <button id="bStop" hidden title="Stop the scrolling text"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span class="lbl">Stop scrolling</span></button>
   <button id="bPat" title="Pictures and text"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg><span class="lbl">Pictures</span></button>
   <button id="bMore" title="Save, load and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">More</span></button>
 </div>
@@ -76,6 +78,9 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc)}
   <h2 style="margin-top:16px">Stamp text</h2>
   <div class="row"><input type="text" id="txt" maxlength="24" value="HELLO" aria-label="Text to stamp"><button id="bTxt">Stamp</button></div>
   <label class="ck"><input type="checkbox" id="rainbowTxt" checked> Rainbow letters</label>
+  <label class="ck"><input type="checkbox" id="scrollTxt"> Scroll across the board</label>
+  <p style="margin-top:10px">Scroll speed</p>
+  <input type="range" id="scrollSpd" min="2" max="24" step="1" value="9" aria-label="Scroll speed" style="width:100%;accent-color:#ffd23a">
 </div>
 
 <div class="panel" id="pMore">
@@ -387,8 +392,8 @@ function restore(g, animate) {
   dirty(); updCount(); save();
 }
 function updUndo() { $('bUndo').disabled = !undoS.length; $('bRedo').disabled = !redoS.length; $('bUndo').style.opacity = undoS.length ? 1 : .4; $('bRedo').style.opacity = redoS.length ? 1 : .4; }
-function undo() { if (!undoS.length) return; redoS.push(grid.slice()); restore(undoS.pop(), true); updUndo(); click(0.7); }
-function redo() { if (!redoS.length) return; undoS.push(grid.slice()); restore(redoS.pop(), true); updUndo(); click(0.9); }
+function undo() { stopTicker(); if (!undoS.length) return; redoS.push(grid.slice()); restore(undoS.pop(), true); updUndo(); click(0.7); }
+function redo() { stopTicker(); if (!redoS.length) return; undoS.push(grid.slice()); restore(redoS.pop(), true); updUndo(); click(0.9); }
 function updCount() { let n = 0; for (let i = 0; i < N; i++) if (grid[i]) n++; $('count').textContent = n + (n === 1 ? ' peg' : ' pegs') + ' glowing'; avgDirty = true; }
 const now = () => performance.now();
 
@@ -517,6 +522,7 @@ function stepFalling(dt) {
   fallers.count = n; fallers.instanceMatrix.needsUpdate = true; fallers.instanceColor.needsUpdate = true;
 }
 function knockOut() {
+  stopTicker();
   let any = false; snapshot();
   for (let i = 0; i < N; i++) if (grid[i]) {
     any = true;
@@ -548,6 +554,7 @@ const pictures = [
   { name: 'Confetti', g: 'radial-gradient(circle at 30% 30%,#ffe12e,#ff4fc8 40%,#2bff6a)', f: (() => { let R; return i => { if (i === 0) R = rnd(Date.now() % 100000 + 7); return R() < 0.33 ? 1 + Math.floor(R() * 9) : 0; }; })() }
 ];
 function loadPicture(p) {
+  stopTicker();
   snapshot();
   const order = [];
   for (let i = 0; i < N; i++) if (valid[i]) {
@@ -571,6 +578,7 @@ const FONT = {
   '!': [0x00, 0x00, 0x5F, 0x00, 0x00], '?': [0x02, 0x01, 0x51, 0x09, 0x06], '<': [0x0C, 0x1E, 0x3C, 0x1E, 0x0C], '.': [0x00, 0x60, 0x60, 0x00, 0x00], '-': [0x08, 0x08, 0x08, 0x08, 0x08], ' ': [0, 0, 0, 0, 0]
 };
 function stampText(str, rainbow) {
+  stopTicker();
   str = str.toUpperCase().replace(/♥|❤/g, '<');
   const words = str.split(/\s+/).filter(Boolean); if (!words.length) return;
   const maxC = Math.floor((COLS + 1) / 6), lines = [];
@@ -593,6 +601,45 @@ function stampText(str, rainbow) {
     li++;
   }
   dirty(); updCount(); save(); closePanels();
+}
+
+// ---------- scrolling text ----------
+let ticker = null;
+function startTicker(str, rainbow) {
+  stopTicker();
+  str = str.toUpperCase().replace(/♥|❤/g, '<').replace(/\s+/g, ' ').trim(); if (!str) return;
+  const cols = []; let n = 0;
+  for (const ch of str) {
+    const g = FONT[ch] || FONT['?'], col = rainbow ? (n % 9) + 1 : colour;
+    if (ch !== ' ') n++;
+    for (const b of g) cols.push({ b, col });
+    cols.push({ b: 0, col });
+  }
+  for (let k = 0; k < 10; k++) cols.push({ b: 0, col: colour });
+  const r0 = Math.floor((ROWS - 7) / 2), backup = grid.slice();
+  for (let i = 0; i < N; i++) if (grid[i]) { dropPeg(i, grid[i], Math.random() * 0.3, 0.4); grid[i] = 0; refreshCell(i); }
+  ticker = { cols, r0, backup, pos: -COLS, acc: 0 };
+  tickerStep();
+  $('bStop').hidden = false; closePanels(); click(1.2);
+}
+function tickerStep() {
+  const { cols, r0, pos } = ticker, L = cols.length;
+  for (let y = 0; y < 7; y++) for (let c = 0; c < COLS; c++) {
+    const i = idx(r0 + y, c); if (i < 0) continue;
+    const k = pos + c, e = k >= 0 ? cols[k % L] : null;
+    const v = e && (e.b >> y & 1) ? e.col : 0;
+    if (grid[i] !== v) { grid[i] = v; anim.delete(i); refreshCell(i); }
+  }
+  dirty(); updCount();
+}
+function stopTicker() {
+  if (!ticker) return;
+  const { r0, backup } = ticker; ticker = null;
+  for (let i = 0; i < N; i++) {
+    const r = (i / COLS) | 0, band = r >= r0 && r < r0 + 7;
+    if ((band || !grid[i]) && grid[i] !== backup[i]) { grid[i] = backup[i]; refreshCell(i); if (grid[i]) anim.set(i, { t0: now() + Math.random() * 250 }); }
+  }
+  dirty(); updCount(); save(); $('bStop').hidden = true;
 }
 
 // ---------- save / load ----------
@@ -632,13 +679,16 @@ function closePanels() { for (const p of Object.values(panels)) p.classList.remo
 for (const [b, p] of Object.entries(panels)) $(b).onclick = e => { e.stopPropagation(); const o = !p.classList.contains('open'); closePanels(); p.classList.toggle('open', o); if (o && b === 'bMore') $('code').value = encode(); };
 $('pats').innerHTML = pictures.map((p, k) => `<button data-k="${k}"><i style="--g:${p.g}"></i>${p.name}</button>`).join('');
 $('pats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadPicture(pictures[+b.dataset.k]); });
-$('bTxt').onclick = () => stampText($('txt').value, $('rainbowTxt').checked);
+$('bTxt').onclick = () => $('scrollTxt').checked ? startTicker($('txt').value, $('rainbowTxt').checked) : stampText($('txt').value, $('rainbowTxt').checked);
+$('scrollTxt').onchange = e => { $('bTxt').textContent = e.target.checked ? 'Scroll' : 'Stamp'; };
+$('bStop').onclick = () => { stopTicker(); toast('Scrolling stopped'); };
+let scrollSpd = 9; $('scrollSpd').oninput = e => { scrollSpd = +e.target.value; };
 $('txt').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('bTxt').click(); });
 $('snd').onchange = e => { sndOn = e.target.checked; };
 $('halo').onchange = e => { halos.visible = e.target.checked; };
 let brightness = 1.1; $('bright').oninput = e => { brightness = +e.target.value; };
 $('bCopy').onclick = async () => { const s = encode(); $('code').value = s; try { await navigator.clipboard.writeText(s); toast('Board code copied'); } catch (e) { $('code').select(); toast('Select the code and copy it'); } };
-$('bLoad').onclick = () => { const g = decode($('code').value); if (!g) { toast('That code does not look right'); return; } snapshot(); restore(g, true); closePanels(); toast('Board loaded'); };
+$('bLoad').onclick = () => { const g = decode($('code').value); if (!g) { toast('That code does not look right'); return; } stopTicker(); snapshot(); restore(g, true); closePanels(); toast('Board loaded'); };
 $('code').addEventListener('keydown', e => e.stopPropagation());
 let toastT = 0;
 function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1400); }
@@ -733,6 +783,7 @@ function frame_(t) {
     changed = true;
   }
   if (changed) dirty();
+  if (ticker) { ticker.acc += dt * scrollSpd; let moved = false; while (ticker.acc >= 1) { ticker.acc--; ticker.pos++; if (ticker.pos >= ticker.cols.length) ticker.pos = 0; moved = true; } if (moved) tickerStep(); }
   stepFalling(dt);
 
   // hover ghost
